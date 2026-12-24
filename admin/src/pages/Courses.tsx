@@ -86,7 +86,7 @@ export default function AdminCourses() {
     }
   }
 
-  if (loading) return <div className="text-ep-muted text-sm p-4">Loading…</div>;
+  if (loading) return <div className="text-ch-muted text-sm p-4">Loading…</div>;
 
   return (
     <div className="space-y-5">
@@ -101,8 +101,8 @@ export default function AdminCourses() {
       {showManual && (
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-semibold text-ep-green">Add Course Manually</h2>
-            <button onClick={() => setShowManual(false)} className="text-ep-muted hover:text-ep-green p-1"><X size={18} /></button>
+            <h2 className="font-semibold text-ch-green">Add Course Manually</h2>
+            <button onClick={() => setShowManual(false)} className="text-ch-muted hover:text-ch-green p-1"><X size={18} /></button>
           </div>
           <form onSubmit={saveManual} className="space-y-4">
             <div>
@@ -129,7 +129,7 @@ export default function AdminCourses() {
 
       {/* Search */}
       <div className="card p-4 sm:p-5">
-        <h2 className="font-semibold text-ep-green mb-3">Search &amp; Import</h2>
+        <h2 className="font-semibold text-ch-green mb-3">Search &amp; Import</h2>
         <form onSubmit={handleSearch} className="flex gap-2">
           <input
             className="input flex-1"
@@ -143,12 +143,12 @@ export default function AdminCourses() {
         </form>
 
         {results.length > 0 && (
-          <div className="mt-3 border border-ep-silver/30 rounded-lg divide-y divide-ep-silver/20 max-h-72 overflow-y-auto">
+          <div className="mt-3 border border-ch-silver/30 rounded-lg divide-y divide-ch-silver/20 max-h-72 overflow-y-auto">
             {results.slice(0, 20).map((c, i) => (
               <div key={i} className="flex items-center justify-between px-3 py-2.5 gap-3">
                 <div className="min-w-0">
-                  <div className="font-medium text-sm text-ep-green truncate">{c.club_name ?? c.course_name}</div>
-                  <div className="text-xs text-ep-muted">{[c.location?.city, c.location?.state].filter(Boolean).join(', ')}</div>
+                  <div className="font-medium text-sm text-ch-green truncate">{c.club_name ?? c.course_name}</div>
+                  <div className="text-xs text-ch-muted">{[c.location?.city, c.location?.state].filter(Boolean).join(', ')}</div>
                 </div>
                 <button onClick={() => saveCourseFromApi(c)} className="btn-secondary text-xs shrink-0">
                   <Plus size={12} /> Save
@@ -163,35 +163,35 @@ export default function AdminCourses() {
       <div>
         <p className="section-title mb-3">Saved Courses ({courses.length})</p>
         {courses.length === 0 ? (
-          <div className="card p-8 text-center text-ep-muted text-sm">No courses saved. Search above to import.</div>
+          <div className="card p-8 text-center text-ch-muted text-sm">No courses saved. Search above to import.</div>
         ) : (
-          <div className="card divide-y divide-ep-silver/20">
+          <div className="card divide-y divide-ch-silver/20">
             {courses.map(course => (
               <div key={course.id}>
                 <button
-                  className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-ep-sand/50 transition-colors"
+                  className="w-full flex items-center justify-between px-4 py-3.5 text-left hover:bg-ch-sand/50 transition-colors"
                   onClick={() => setExpanded(expanded === course.id ? null : course.id)}
                 >
                   <div className="min-w-0">
-                    <div className="font-medium text-ep-green truncate">{course.name}</div>
+                    <div className="font-medium text-ch-green truncate">{course.name}</div>
                     {(course.city || course.state) && (
-                      <div className="text-xs text-ep-muted mt-0.5">{[course.city, course.state].filter(Boolean).join(', ')}</div>
+                      <div className="text-xs text-ch-muted mt-0.5">{[course.city, course.state].filter(Boolean).join(', ')}</div>
                     )}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 ml-2 text-xs text-ep-muted">
+                  <div className="flex items-center gap-2 shrink-0 ml-2 text-xs text-ch-muted">
                     {course.tees.length > 0 && <span>{course.tees.length} tees</span>}
                     {expanded === course.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                   </div>
                 </button>
 
                 {expanded === course.id && course.tees.length > 0 && (
-                  <div className="bg-ep-sand/20 border-t border-ep-silver/20 px-4 py-4">
+                  <div className="bg-ch-sand/20 border-t border-ch-silver/20 px-4 py-4">
                     <p className="section-title mb-2">Tee Information</p>
                     <div className="space-y-2">
                       {course.tees.map((tee, i) => (
-                        <div key={i} className="bg-ep-cream rounded-lg border border-ep-silver/30 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-sm">
-                          <span className="font-medium text-ep-green">{tee.name}</span>
-                          <div className="flex items-center gap-3 text-xs text-ep-muted flex-wrap">
+                        <div key={i} className="bg-ch-cream rounded-lg border border-ch-silver/30 px-3 py-2.5 flex items-center justify-between gap-2 flex-wrap text-sm">
+                          <span className="font-medium text-ch-green">{tee.name}</span>
+                          <div className="flex items-center gap-3 text-xs text-ch-muted flex-wrap">
                             <span>Par {tee.par}</span>
                             <span>Rating {tee.courseRating}</span>
                             <span>Slope {tee.slopeRating}</span>

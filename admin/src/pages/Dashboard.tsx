@@ -93,7 +93,7 @@ export default function AdminDashboard() {
     };
   }, [tournaments, eventData]);
 
-  if (loading) return <div className="text-ep-muted">Loading...</div>;
+  if (loading) return <div className="text-ch-muted">Loading...</div>;
 
   const stillLoadingState = tournaments.some(t => (t.status === 'upcoming' || t.status === 'active') && !eventData[t.id]);
 
@@ -106,7 +106,7 @@ export default function AdminDashboard() {
         <div className="flex items-center gap-4">
           <button
             onClick={() => setShowHelp(true)}
-            className="flex items-center gap-1.5 text-xs text-ep-muted hover:text-ep-orange transition-colors"
+            className="flex items-center gap-1.5 text-xs text-ch-muted hover:text-ch-orange transition-colors"
           >
             <HelpCircle size={15} />
             Admin Guide
@@ -121,18 +121,18 @@ export default function AdminDashboard() {
 
       {/* Needs you now */}
       <div className="card">
-        <div className="px-5 py-4 border-b border-ep-silver/20">
-          <h2 className="font-semibold text-ep-green">Needs you now</h2>
+        <div className="px-5 py-4 border-b border-ch-silver/20">
+          <h2 className="font-semibold text-ch-green">Needs you now</h2>
         </div>
         {stillLoadingState ? (
-          <div className="px-5 py-6 text-sm text-ep-muted">Checking your tournaments…</div>
+          <div className="px-5 py-6 text-sm text-ch-muted">Checking your tournaments…</div>
         ) : attention.length === 0 ? (
-          <div className="px-5 py-8 flex items-center gap-3 text-ep-green">
-            <CheckCircle2 size={20} className="text-ep-orange" />
+          <div className="px-5 py-8 flex items-center gap-3 text-ch-green">
+            <CheckCircle2 size={20} className="text-ch-orange" />
             <span className="font-medium">You're all caught up</span>
           </div>
         ) : (
-          <div className="divide-y divide-ep-silver/10">
+          <div className="divide-y divide-ch-silver/10">
             {attention.map(d => <AttentionRow key={d.tournament.id} data={d} />)}
           </div>
         )}
@@ -142,11 +142,11 @@ export default function AdminDashboard() {
       {recent.length > 0 && <TournamentList title="Recent" tournaments={recent} viewAll />}
 
       {/* Counts */}
-      <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ep-muted">
-        <Link to="/tournaments?status=active" className="hover:text-ep-orange">{counts.active} active</Link>
-        <Link to="/tournaments?status=upcoming" className="hover:text-ep-orange">{counts.upcoming} upcoming</Link>
-        <Link to="/tournaments?status=completed" className="hover:text-ep-orange">{counts.completed} completed</Link>
-        {playerCount !== null && <Link to="/players" className="hover:text-ep-orange">{playerCount} players</Link>}
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ch-muted">
+        <Link to="/tournaments?status=active" className="hover:text-ch-orange">{counts.active} active</Link>
+        <Link to="/tournaments?status=upcoming" className="hover:text-ch-orange">{counts.upcoming} upcoming</Link>
+        <Link to="/tournaments?status=completed" className="hover:text-ch-orange">{counts.completed} completed</Link>
+        {playerCount !== null && <Link to="/players" className="hover:text-ch-orange">{playerCount} players</Link>}
       </div>
     </div>
   );
@@ -155,20 +155,20 @@ export default function AdminDashboard() {
 function TournamentList({ title, tournaments, viewAll }: { title: string; tournaments: Tournament[]; viewAll?: boolean }) {
   return (
     <div className="card">
-      <div className="px-5 py-4 border-b border-ep-silver/20 flex items-center justify-between">
-        <h2 className="font-semibold text-ep-green">{title}</h2>
-        {viewAll && <Link to="/tournaments" className="text-xs text-ep-orange hover:underline">View all</Link>}
+      <div className="px-5 py-4 border-b border-ch-silver/20 flex items-center justify-between">
+        <h2 className="font-semibold text-ch-green">{title}</h2>
+        {viewAll && <Link to="/tournaments" className="text-xs text-ch-orange hover:underline">View all</Link>}
       </div>
-      <div className="divide-y divide-ep-silver/10">
+      <div className="divide-y divide-ch-silver/10">
         {tournaments.map(t => (
           <Link
             key={t.id}
             to={`/tournaments/${t.id}`}
-            className="flex items-center justify-between px-5 py-3 hover:bg-ep-sand/50 transition-colors"
+            className="flex items-center justify-between px-5 py-3 hover:bg-ch-sand/50 transition-colors"
           >
             <div>
-              <div className="font-medium text-sm text-ep-green">{t.name}</div>
-              <div className="text-xs text-ep-muted mt-0.5">
+              <div className="font-medium text-sm text-ch-green">{t.name}</div>
+              <div className="text-xs text-ch-muted mt-0.5">
                 {parseLocalDate(t.startDate).toLocaleDateString()} · {t.playerIds.length} players
               </div>
             </div>

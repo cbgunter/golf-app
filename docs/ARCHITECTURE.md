@@ -184,22 +184,22 @@ A **ScoreConfirmationPanel** appears between the NextActionCard and the accordio
 The "Mark event complete" CTA (shown in `ready-to-complete` state) calls `tournamentsApi.update(id, { status: 'completed' })` directly and updates local `tournament` state. Adding a player through the PlayerPicker also updates `tournament.playerIds` in local state so `eventState` recomputes correctly without a reload.
 
 ### Styling conventions
-Tailwind CSS with the **CH Tournaments** brand palette. Custom `ep-*` color tokens are defined in both `frontend/tailwind.config.js` and `admin/tailwind.config.js`:
+Tailwind CSS with the **CH Tournaments** brand palette. Custom `ch-*` color tokens are defined in both `frontend/tailwind.config.js` and `admin/tailwind.config.js`:
 
 | Token | Hex | Role |
 |---|---|---|
-| `ep-cream` | `#F5F0E8` | Page background — never pure white |
-| `ep-green` | `#004C54` | Primary text, headings, dark surfaces (Midnight Green) |
-| `ep-orange` | `#D4691C` | CTAs, links, highlights, accents (Community Orange) |
-| `ep-deep` | `#002B30` | Footer, dark nav, overlays (Deep Green) |
-| `ep-silver` | `#B8B5AF` | Borders, dividers; text only on dark surfaces (Stadium Silver) |
-| `ep-muted` | `#6B675F` | Secondary text/captions on cream/sand — text-weight Stadium Silver (≥4.5:1) |
-| `ep-sand` | `#EDE6DA` | Cards, callout boxes, alternating sections |
+| `ch-cream` | `#F5F0E8` | Page background — never pure white |
+| `ch-green` | `#004C54` | Primary text, headings, dark surfaces (Midnight Green) |
+| `ch-orange` | `#D4691C` | CTAs, links, highlights, accents (Community Orange) |
+| `ch-deep` | `#002B30` | Footer, dark nav, overlays (Deep Green) |
+| `ch-silver` | `#B8B5AF` | Borders, dividers; text only on dark surfaces (Stadium Silver) |
+| `ch-muted` | `#6B675F` | Secondary text/captions on cream/sand — text-weight Stadium Silver (≥4.5:1) |
+| `ch-sand` | `#EDE6DA` | Cards, callout boxes, alternating sections |
 
 **Typography:** Two fonts only — `font-heading` → Outfit (headings, ExtraBold), `font-sans` → DM Sans (body). The brand wordmark is "CH TOURNAMENTS" in Outfit ExtraBold, all caps, `tracking-[0.04em]`.
 
-**Readability:** use `text-ep-muted` (not `text-ep-silver`) for secondary text on light surfaces; don't fade `text-ep-green` below `/80` on light surfaces; keep text ≥12px (`text-xs`).
+**Readability:** use `text-ch-muted` (not `text-ch-silver`) for secondary text on light surfaces; don't fade `text-ch-green` below `/80` on light surfaces; keep text ≥12px (`text-xs`).
 
 **Never use** the legacy `sage-*`, `stone-*`, or `sand-[0-9]*` Tailwind classes — those tokens still exist in the config but are off-brand.
 
-Shared utility classes (`btn-primary`, `btn-secondary`, `btn-gold`, `card`, `badge-*`, `label`, `input`, `page-header`, `section-title`) are defined in `frontend/src/index.css` and `admin/src/index.css` — use these rather than raw Tailwind for consistency. Both CSS files use `ep-*` tokens exclusively.
+Shared utility classes (`btn-primary`, `btn-secondary`, `btn-gold`, `card`, `badge-*`, `label`, `input`, `page-header`, `section-title`) are defined in `frontend/src/index.css` and `admin/src/index.css` — use these rather than raw Tailwind for consistency. Both CSS files use `ch-*` tokens exclusively.

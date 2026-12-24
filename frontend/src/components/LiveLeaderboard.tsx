@@ -75,18 +75,18 @@ export default function LiveLeaderboard({
 
   return (
     <div className="card mb-6">
-      <div className="px-5 py-3.5 border-b border-ep-silver/20 flex items-center justify-between gap-3">
+      <div className="px-5 py-3.5 border-b border-ch-silver/20 flex items-center justify-between gap-3">
         <div>
-          <h2 className="font-heading font-semibold text-ep-green flex items-center gap-2">
-            <Trophy size={15} className="text-ep-orange" />
+          <h2 className="font-heading font-semibold text-ch-green flex items-center gap-2">
+            <Trophy size={15} className="text-ch-orange" />
             {live ? 'Live Leaderboard' : 'Leaderboard'}
           </h2>
-          {roundsSubtitle && <p className="text-xs text-ep-muted mt-0.5">{roundsSubtitle}</p>}
+          {roundsSubtitle && <p className="text-xs text-ch-muted mt-0.5">{roundsSubtitle}</p>}
         </div>
-        <div className="flex items-center gap-2 text-xs text-ep-muted">
+        <div className="flex items-center gap-2 text-xs text-ch-muted">
           {live && (
-            <span className="flex items-center gap-1 text-ep-orange">
-              <span className="w-1.5 h-1.5 bg-ep-orange rounded-full animate-pulse" />
+            <span className="flex items-center gap-1 text-ch-orange">
+              <span className="w-1.5 h-1.5 bg-ch-orange rounded-full animate-pulse" />
               Live
             </span>
           )}
@@ -95,14 +95,14 @@ export default function LiveLeaderboard({
       </div>
 
       {/* Freshness + find me */}
-      <div className="px-5 py-2 border-b border-ep-silver/20 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ep-muted">
+      <div className="px-5 py-2 border-b border-ch-silver/20 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ch-muted">
         <span className="flex items-center gap-2">
           <span aria-live="polite">{ago || 'Loading…'}</span>
           <button
             type="button"
             onClick={onRefresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-2 text-ep-green hover:text-ep-orange disabled:opacity-60"
+            className="inline-flex items-center gap-1 min-h-[44px] sm:min-h-0 px-2 text-ch-green hover:text-ch-orange disabled:opacity-60"
           >
             <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
             {refreshing ? 'Refreshing…' : 'Refresh'}
@@ -123,21 +123,21 @@ export default function LiveLeaderboard({
         )}
       </div>
       {me && (
-        <p className="px-5 py-1.5 text-xs text-ep-green bg-ep-sand/60 border-b border-ep-silver/20">
+        <p className="px-5 py-1.5 text-xs text-ch-green bg-ch-sand/60 border-b border-ch-silver/20">
           You are {me.name}.{' '}
-          <button type="button" className="underline hover:text-ep-orange" onClick={() => onSetMe(null)}>Not me</button>
+          <button type="button" className="underline hover:text-ch-orange" onClick={() => onSetMe(null)}>Not me</button>
         </p>
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-ep-muted text-center py-8 px-4">
+        <p className="text-sm text-ch-muted text-center py-8 px-4">
           No scores yet. The leaderboard fills in as groups start entering scores.
         </p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-ep-sand text-ep-muted text-xs">
+              <tr className="bg-ch-sand text-ch-muted text-xs">
                 <th className="text-left px-4 py-2 font-medium">Pos</th>
                 <th className="text-left px-3 py-2 font-medium">Player</th>
                 <th className="text-center px-3 py-2 font-medium">{pointsMode ? 'Points' : 'To Par'}</th>
@@ -148,7 +148,7 @@ export default function LiveLeaderboard({
                 <th className="px-2 py-2 font-medium text-right"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-ep-silver/10">
+            <tbody className="divide-y divide-ch-silver/10">
               {display.map(row => {
                 const player = players.find(p => p.id === row.playerId);
                 const prev = prevRank.get(row.playerId);
@@ -159,15 +159,15 @@ export default function LiveLeaderboard({
                 return (
                   <tr
                     key={row.playerId}
-                    className={isMe ? 'bg-ep-orange/15 outline outline-2 -outline-offset-2 outline-ep-orange/50' : row.rank === 1 ? 'bg-ep-orange/10' : ''}
+                    className={isMe ? 'bg-ch-orange/15 outline outline-2 -outline-offset-2 outline-ch-orange/50' : row.rank === 1 ? 'bg-ch-orange/10' : ''}
                     aria-current={isMe ? 'true' : undefined}
                   >
-                    <td className="px-4 py-2.5 font-bold text-ep-muted whitespace-nowrap">
+                    <td className="px-4 py-2.5 font-bold text-ch-muted whitespace-nowrap">
                       <span className="flex items-center gap-1">
                         {rankLabel(row.rank, row.tied)}
                         {movement !== null && movement !== 0 && (
                           <span
-                            className={`text-xs font-normal ${movement > 0 ? 'text-ep-green' : 'text-ep-muted'}`}
+                            className={`text-xs font-normal ${movement > 0 ? 'text-ch-green' : 'text-ch-muted'}`}
                             role="img"
                             aria-label={movementLabel(movement)}
                           >
@@ -176,33 +176,33 @@ export default function LiveLeaderboard({
                         )}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 font-medium text-ep-green">
+                    <td className="px-3 py-2.5 font-medium text-ch-green">
                       <span className={row.unconfirmed ? 'italic' : ''}>
                         {player
-                          ? <Link to={`/players/${player.id}`} className="hover:text-ep-orange hover:underline">{row.playerName}</Link>
+                          ? <Link to={`/players/${player.id}`} className="hover:text-ch-orange hover:underline">{row.playerName}</Link>
                           : row.playerName}
                       </span>
-                      {isMe && <span className="ml-1.5 text-xs font-semibold text-ep-orange not-italic">(You)</span>}
-                      {row.unconfirmed && <span className="ml-1.5 text-xs font-normal italic text-ep-muted">unconfirmed</span>}
+                      {isMe && <span className="ml-1.5 text-xs font-semibold text-ch-orange not-italic">(You)</span>}
+                      {row.unconfirmed && <span className="ml-1.5 text-xs font-normal italic text-ch-muted">unconfirmed</span>}
                     </td>
-                    <td className={`px-3 py-2.5 text-center font-bold ${row.unconfirmed ? 'italic' : ''} text-ep-green`}>
+                    <td className={`px-3 py-2.5 text-center font-bold ${row.unconfirmed ? 'italic' : ''} text-ch-green`}>
                       {pointsMode ? row.points : formatToPar(row.toPar)}
                     </td>
-                    <td className="px-3 py-2.5 text-center text-ep-muted">{thruLabel(row.thru, row.finished)}</td>
+                    <td className="px-3 py-2.5 text-center text-ch-muted">{thruLabel(row.thru, row.finished)}</td>
                     {!pointsMode && (
                       <td className={`px-3 py-2.5 text-center ${row.unconfirmed ? 'italic' : ''}`}>
                         {tournament.isNet ? row.netTotal || row.total : row.grossTotal || row.total}
                       </td>
                     )}
                     {showGross && (
-                      <td className={`px-3 py-2.5 text-center hidden sm:table-cell text-ep-muted ${row.unconfirmed ? 'italic' : ''}`}>{row.grossTotal}</td>
+                      <td className={`px-3 py-2.5 text-center hidden sm:table-cell text-ch-muted ${row.unconfirmed ? 'italic' : ''}`}>{row.grossTotal}</td>
                     )}
                     {totalPot > 0 && (
-                      <td className="px-3 py-2.5 text-center font-semibold text-ep-orange">
+                      <td className="px-3 py-2.5 text-center font-semibold text-ch-orange">
                         {proj ? (
                           <>
                             ${proj.amount}
-                            {proj.split && <span className="block text-xs font-normal text-ep-muted">split (tied)</span>}
+                            {proj.split && <span className="block text-xs font-normal text-ch-muted">split (tied)</span>}
                           </>
                         ) : '—'}
                       </td>
@@ -212,7 +212,7 @@ export default function LiveLeaderboard({
                         <button
                           type="button"
                           onClick={() => onSetMe(row.playerId)}
-                          className="text-xs text-ep-green hover:text-ep-orange underline min-h-[44px] px-2"
+                          className="text-xs text-ch-green hover:text-ch-orange underline min-h-[44px] px-2"
                         >
                           That's me
                         </button>
@@ -222,9 +222,9 @@ export default function LiveLeaderboard({
                         onClick={() => onToggleFollow(row.playerId)}
                         aria-pressed={isFollowed}
                         aria-label={isFollowed ? `Unfollow ${row.playerName}` : `Follow ${row.playerName}`}
-                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-ep-green hover:text-ep-orange"
+                        className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] text-ch-green hover:text-ch-orange"
                       >
-                        <Star size={16} className={isFollowed ? 'fill-ep-orange text-ep-orange' : ''} />
+                        <Star size={16} className={isFollowed ? 'fill-ch-orange text-ch-orange' : ''} />
                       </button>
                     </td>
                   </tr>
@@ -232,15 +232,15 @@ export default function LiveLeaderboard({
               })}
               {withdrawn.map(p => (
                 <tr key={p.id} className="opacity-60">
-                  <td className="px-4 py-2.5 text-xs font-semibold text-ep-muted">WD</td>
-                  <td className="px-3 py-2.5 font-medium text-ep-green/80 line-through">
+                  <td className="px-4 py-2.5 text-xs font-semibold text-ch-muted">WD</td>
+                  <td className="px-3 py-2.5 font-medium text-ch-green/80 line-through">
                     <Link to={`/players/${p.id}`} className="hover:underline">{p.name}</Link>
                   </td>
-                  <td className="px-3 py-2.5 text-center text-ep-muted">—</td>
-                  <td className="px-3 py-2.5 text-center text-ep-muted">—</td>
-                  {!pointsMode && <td className="px-3 py-2.5 text-center text-ep-muted">—</td>}
+                  <td className="px-3 py-2.5 text-center text-ch-muted">—</td>
+                  <td className="px-3 py-2.5 text-center text-ch-muted">—</td>
+                  {!pointsMode && <td className="px-3 py-2.5 text-center text-ch-muted">—</td>}
                   {showGross && <td className="px-3 py-2.5 hidden sm:table-cell" />}
-                  {totalPot > 0 && <td className="px-3 py-2.5 text-center text-ep-muted">—</td>}
+                  {totalPot > 0 && <td className="px-3 py-2.5 text-center text-ch-muted">—</td>}
                   <td />
                 </tr>
               ))}
@@ -249,7 +249,7 @@ export default function LiveLeaderboard({
         </div>
       )}
       {rows.length > 0 && (
-        <p className="px-5 py-2.5 text-xs text-ep-muted border-t border-ep-silver/20">
+        <p className="px-5 py-2.5 text-xs text-ch-muted border-t border-ch-silver/20">
           {pointsMode ? 'Ranked by Stableford points.' : 'Ranked by strokes to par, so partial rounds compare fairly.'}{' '}
           Tied players share a position (T2).
           {anyUnconfirmed && <> <span className="italic">Italic rows are unconfirmed</span>: scores are still being checked by the organizer.</>}

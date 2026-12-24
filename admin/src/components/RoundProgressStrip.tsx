@@ -29,16 +29,16 @@ export function groupProgress(
 }
 
 const STYLE: Record<GroupState, string> = {
-  'not-started': 'bg-ep-sand text-ep-muted border-ep-silver/40',
-  'in-progress': 'bg-ep-orange/10 text-ep-green border-ep-orange/40',
+  'not-started': 'bg-ch-sand text-ch-muted border-ch-silver/40',
+  'in-progress': 'bg-ch-orange/10 text-ch-green border-ch-orange/40',
   submitted: 'bg-yellow-100 text-yellow-800 border-yellow-300',
-  confirmed: 'bg-ep-green/10 text-ep-green border-ep-green/30',
+  confirmed: 'bg-ch-green/10 text-ch-green border-ch-green/30',
 };
 
 export default function RoundProgressStrip({ round, drafts, scoredPlayerIds, compact }: Props) {
   const groups = round.teeTimeGroups ?? [];
   if (groups.length === 0) {
-    return <p className="text-xs text-ep-muted">No groups set up yet.</p>;
+    return <p className="text-xs text-ch-muted">No groups set up yet.</p>;
   }
   return (
     <ul className="flex flex-wrap gap-1.5" aria-label="Group progress">

@@ -37,4 +37,4 @@ Golf tournament manager. `frontend/` (public site) and `admin/` (admin site) are
 - Public group scoring has no PINs; ignore legacy `pin` fields. Admin confirmation is the safeguard.
 - The admin Players page has no "Add player" by design.
 - No 404 → `index.html` CloudFront rule: it would swallow API Gateway JSON errors on `/api/*`.
-- Style with `ep-*` tokens and the shared classes (`btn-primary`, `card`, `badge-*`, `input`); never `sage-*`, `stone-*`, or `sand-[0-9]*`. Page background is `ep-cream`, never white; secondary text on light surfaces is `text-ep-muted`; keep text ≥ `text-xs`.
+- Style with `ch-*` tokens and the shared classes (`btn-primary`, `card`, `badge-*`, `input`); never `sage-*`, `stone-*`, or `sand-[0-9]*`. Page background is `ch-cream`, never white; secondary text on light surfaces is `text-ch-muted`; keep text ≥ `text-xs`.

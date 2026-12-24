@@ -4,7 +4,7 @@
 
 @layer base {
   body {
-    @apply bg-ep-cream text-ep-green font-sans antialiased;
+    @apply bg-ch-cream text-ch-green font-sans antialiased;
   }
 }
 
@@ -13,45 +13,45 @@
     @apply inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg font-medium text-sm transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-ep-orange text-ep-cream hover:bg-ep-orange/90 focus:ring-ep-orange/50;
+    @apply btn bg-ch-orange text-ch-cream hover:bg-ch-orange/90 focus:ring-ch-orange/50;
   }
   .btn-secondary {
-    @apply btn bg-ep-green text-ep-cream hover:bg-ep-deep focus:ring-ep-green/50;
+    @apply btn bg-ch-green text-ch-cream hover:bg-ch-deep focus:ring-ch-green/50;
   }
   .btn-danger {
     @apply btn bg-red-500 text-white hover:bg-red-600 focus:ring-red-300;
   }
   .btn-gold {
-    @apply btn bg-ep-orange text-ep-cream hover:bg-ep-orange/90 focus:ring-ep-orange/50;
+    @apply btn bg-ch-orange text-ch-cream hover:bg-ch-orange/90 focus:ring-ch-orange/50;
   }
   .card {
-    @apply bg-ep-sand rounded-xl border border-ep-silver/30 shadow-sm;
+    @apply bg-ch-sand rounded-xl border border-ch-silver/30 shadow-sm;
   }
   .input {
-    @apply w-full px-3 py-2 border border-ep-silver/50 rounded-lg text-sm bg-ep-cream focus:outline-none focus:ring-2 focus:ring-ep-green focus:border-transparent placeholder:text-ep-muted/80;
+    @apply w-full px-3 py-2 border border-ch-silver/50 rounded-lg text-sm bg-ch-cream focus:outline-none focus:ring-2 focus:ring-ch-green focus:border-transparent placeholder:text-ch-muted/80;
   }
   .label {
-    @apply block text-xs font-semibold font-heading text-ep-green mb-1 uppercase tracking-wide;
+    @apply block text-xs font-semibold font-heading text-ch-green mb-1 uppercase tracking-wide;
   }
   .badge {
     @apply inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium;
   }
   .badge-green {
-    @apply badge bg-ep-green text-ep-cream;
+    @apply badge bg-ch-green text-ch-cream;
   }
   .badge-gold {
-    @apply badge bg-ep-orange/20 text-ep-orange;
+    @apply badge bg-ch-orange/20 text-ch-orange;
   }
   .badge-gray {
-    @apply badge bg-ep-silver/20 text-ep-green/80;
+    @apply badge bg-ch-silver/20 text-ch-green/80;
   }
   .badge-blue {
-    @apply badge bg-ep-green/15 text-ep-green;
+    @apply badge bg-ch-green/15 text-ch-green;
   }
   .page-header {
-    @apply text-2xl font-extrabold font-heading text-ep-green tracking-tight;
+    @apply text-2xl font-extrabold font-heading text-ch-green tracking-tight;
   }
   .section-title {
-    @apply text-xs font-semibold font-heading text-ep-muted uppercase tracking-wider;
+    @apply text-xs font-semibold font-heading text-ch-muted uppercase tracking-wider;
   }
 }

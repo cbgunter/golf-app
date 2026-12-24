@@ -133,5 +133,5 @@ Replace the per-round breakdown on the public tournament view with one unified l
 
 ## Completed
 
-### Epic: Rebrand to Electric Phactory Visual Identity
-EP color tokens (`ep-cream`, `ep-green`, `ep-orange`, `ep-deep`, `ep-silver`, `ep-sand`) and fonts (`Outfit` heading / `DM Sans` body) applied to all public pages. Shared utility classes in `index.css` updated. Admin pages retain legacy `sage`/`stone`/`sand` tokens (out of scope).
+### Epic: CH Tournaments Visual Identity
+Color tokens (`ch-cream`, `ch-green`, `ch-orange`, `ch-deep`, `ch-silver`, `ch-sand`) and fonts (`Outfit` heading / `DM Sans` body) applied to all public pages. Shared utility classes in `index.css` updated. Admin pages retain legacy `sage`/`stone`/`sand` tokens (out of scope).

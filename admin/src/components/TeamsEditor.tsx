@@ -115,17 +115,17 @@ export default function TeamsEditor({
           Set from standings (1st + last vs 2nd + 3rd)
         </button>
       </div>
-      {standingsNote && <p className="text-xs text-ep-muted">{standingsNote}</p>}
+      {standingsNote && <p className="text-xs text-ch-muted">{standingsNote}</p>}
 
       {teams.length === 0 && (
-        <p className="text-xs text-ep-muted italic">
+        <p className="text-xs text-ch-muted italic">
           No teams yet. Until teams are set, this round is scored as individual stroke play.
         </p>
       )}
 
       <div className="grid sm:grid-cols-2 gap-3">
         {teams.map((team, tIdx) => (
-          <div key={tIdx} className="bg-ep-cream rounded-lg border border-ep-silver/30 p-3 space-y-2">
+          <div key={tIdx} className="bg-ch-cream rounded-lg border border-ch-silver/30 p-3 space-y-2">
             <div className="flex items-center gap-2">
               <input
                 className="input py-1 text-sm flex-1"
@@ -136,7 +136,7 @@ export default function TeamsEditor({
               <button
                 type="button"
                 onClick={() => setTeams(ts => ts.filter((_, i) => i !== tIdx))}
-                className="p-1 text-ep-muted/80 hover:text-red-400"
+                className="p-1 text-ch-muted/80 hover:text-red-400"
                 title="Remove team"
               >
                 <X size={14} />

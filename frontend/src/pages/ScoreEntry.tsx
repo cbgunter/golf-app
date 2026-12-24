@@ -220,7 +220,7 @@ export default function ScoreEntry() {
 
   if (phase === 'loading') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 text-ep-muted">
+      <div className="flex flex-col items-center justify-center min-h-screen gap-3 text-ch-muted">
         <Loader2 className="animate-spin" size={32} />
         <p>Loading scorecard…</p>
       </div>
@@ -231,8 +231,8 @@ export default function ScoreEntry() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 px-6 text-center">
         <AlertCircle size={40} className="text-red-400" />
-        <h2 className="text-xl font-heading font-semibold text-ep-green">Scorecard unavailable</h2>
-        <p className="text-ep-muted text-sm">{errorMsg}</p>
+        <h2 className="text-xl font-heading font-semibold text-ch-green">Scorecard unavailable</h2>
+        <p className="text-ch-muted text-sm">{errorMsg}</p>
         <button onClick={() => navigate('/score')} className="btn-secondary">Back to Score Hub</button>
       </div>
     );
@@ -245,15 +245,15 @@ export default function ScoreEntry() {
     return (
       <div className="flex flex-col items-center justify-center min-h-screen gap-4 px-6 text-center">
         {confirmed
-          ? <CheckCircle size={48} className="text-ep-orange" />
-          : <Clock size={48} className="text-ep-orange" />}
-        <h2 className="text-2xl font-heading font-extrabold text-ep-green">
+          ? <CheckCircle size={48} className="text-ch-orange" />
+          : <Clock size={48} className="text-ch-orange" />}
+        <h2 className="text-2xl font-heading font-extrabold text-ch-green">
           {confirmed ? 'Scores Confirmed' : 'Scores Submitted!'}
         </h2>
         <span className={`badge ${confirmed ? 'badge-green' : 'badge-gold'}`} role="status">
           {confirmed ? 'Confirmed' : 'Waiting for organizer to confirm'}
         </span>
-        <p className="text-ep-muted text-sm">
+        <p className="text-ch-muted text-sm">
           {confirmed
             ? `Your scorecard for Group ${info?.groupNumber} has been reviewed and confirmed by the tournament admin. No further changes can be made.`
             : `Your scorecard for Group ${info?.groupNumber} has been submitted. This page updates automatically when the organizer confirms it.`}
@@ -300,29 +300,29 @@ export default function ScoreEntry() {
   return (
     <div className="max-w-lg mx-auto min-h-screen flex flex-col">
       {/* Header */}
-      <div className="bg-ep-green text-ep-cream px-2 py-2 flex items-center justify-between sticky top-0 z-10">
+      <div className="bg-ch-green text-ch-cream px-2 py-2 flex items-center justify-between sticky top-0 z-10">
         <button
           onClick={() => navigate('/score')}
           aria-label="Back to Score Hub"
-          className="w-11 h-11 flex items-center justify-center hover:text-ep-cream/80"
+          className="w-11 h-11 flex items-center justify-center hover:text-ch-cream/80"
         >
           <ChevronLeft size={22} />
         </button>
         <div className="text-center min-w-0 flex-1 px-1">
           <div className="text-sm font-heading font-semibold truncate">{info.courseName}</div>
-          <div className="text-xs text-ep-cream/70 truncate">
+          <div className="text-xs text-ch-cream/70 truncate">
             Group {info.groupNumber}: {info.players.map(p => p.name.split(' ')[0]).join(', ')}
           </div>
-          <div className="text-xs text-ep-cream/70">{info.teeTime}</div>
+          <div className="text-xs text-ch-cream/70">{info.teeTime}</div>
         </div>
         <div className="flex flex-col items-end gap-0.5 pr-2">
           <SaveChip status={saveStatus} onRetry={() => void flushDirty()} />
-          <span className="text-xs text-ep-cream/70">{totalEntered}/{totalExpected}</span>
+          <span className="text-xs text-ch-cream/70">{totalEntered}/{totalExpected}</span>
         </div>
       </div>
 
       {/* Hole navigation dots (single scrolling row) */}
-      <div className="bg-ep-deep px-2 flex gap-1 overflow-x-auto flex-nowrap">
+      <div className="bg-ch-deep px-2 flex gap-1 overflow-x-auto flex-nowrap">
         {allHoleNums.map(n => {
           const allScored = info.players.every(p => holes[p.id]?.[String(n)] != null);
           const someScored = info.players.some(p => holes[p.id]?.[String(n)] != null);
@@ -337,12 +337,12 @@ export default function ScoreEntry() {
               <span
                 className={`w-8 h-8 rounded flex items-center justify-center text-xs font-medium transition-colors ${
                   n === currentHole
-                    ? 'bg-ep-cream text-ep-green font-bold'
+                    ? 'bg-ch-cream text-ch-green font-bold'
                     : allScored
-                    ? 'bg-ep-green text-ep-cream'
+                    ? 'bg-ch-green text-ch-cream'
                     : someScored
-                    ? 'bg-ep-green/60 text-ep-cream/70'
-                    : 'bg-ep-green/30 text-ep-cream/70'
+                    ? 'bg-ch-green/60 text-ch-cream/70'
+                    : 'bg-ch-green/30 text-ch-cream/70'
                 }`}
               >
                 {n}
@@ -354,14 +354,14 @@ export default function ScoreEntry() {
 
       {/* Wrong-group guard: who am I (shared with ScoreHub via golf_me) */}
       {info.players.length > 0 && (
-        <div className="bg-ep-sand/60 border-b border-ep-silver/20 px-4 py-1 flex items-center gap-2 flex-wrap">
-          <span className="text-xs text-ep-muted">I'm:</span>
+        <div className="bg-ch-sand/60 border-b border-ch-silver/20 px-4 py-1 flex items-center gap-2 flex-wrap">
+          <span className="text-xs text-ch-muted">I'm:</span>
           {info.players.map(p => (
             <button
               key={p.id}
               onClick={() => pickMe(p.id)}
               className={`min-h-[44px] px-3 rounded-full text-xs font-medium border ${
-                me === p.id ? 'bg-ep-green text-ep-cream border-ep-green' : 'bg-ep-cream text-ep-green border-ep-silver/50'
+                me === p.id ? 'bg-ch-green text-ch-cream border-ch-green' : 'bg-ch-cream text-ch-green border-ch-silver/50'
               }`}
             >
               {p.name.split(' ')[0]}
@@ -371,12 +371,12 @@ export default function ScoreEntry() {
       )}
 
       {/* Hole info */}
-      <div className="bg-ep-cream border-b border-ep-silver/20 px-4 py-3 flex items-center justify-between">
+      <div className="bg-ch-cream border-b border-ch-silver/20 px-4 py-3 flex items-center justify-between">
         <div>
-          <div className="text-2xl font-heading font-extrabold text-ep-green">Hole {currentHole}</div>
-          <div className="text-sm text-ep-muted">Par {holeInfo.par} · HCP {holeInfo.handicap}</div>
+          <div className="text-2xl font-heading font-extrabold text-ch-green">Hole {currentHole}</div>
+          <div className="text-sm text-ch-muted">Par {holeInfo.par} · HCP {holeInfo.handicap}</div>
         </div>
-        <div className="text-4xl font-light text-ep-muted/80">Par {holeInfo.par}</div>
+        <div className="text-4xl font-light text-ch-muted/80">Par {holeInfo.par}</div>
       </div>
 
       {/* Score inputs */}
@@ -390,22 +390,22 @@ export default function ScoreEntry() {
             <div key={player.id} className="card p-3 space-y-2">
               <div className="flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold text-ep-green flex items-center gap-1.5">
+                  <div className="text-sm font-semibold text-ch-green flex items-center gap-1.5">
                     <span className="truncate">{player.name}</span>
                     {dots > 0 && (
-                      <span className="text-ep-orange tracking-tight" aria-label={`${dots} handicap stroke${dots > 1 ? 's' : ''}`}>
+                      <span className="text-ch-orange tracking-tight" aria-label={`${dots} handicap stroke${dots > 1 ? 's' : ''}`}>
                         {'●'.repeat(dots)}
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-ep-muted">HCP {player.handicapIndex}</div>
+                  <div className="text-xs text-ch-muted">HCP {player.handicapIndex}</div>
                 </div>
                 {diff != null && (
                   <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${
-                    diff <= -2 ? 'bg-ep-orange/30 text-ep-orange' :
-                    diff === -1 ? 'bg-ep-orange/15 text-ep-orange/80' :
-                    diff === 0 ? 'bg-ep-green/15 text-ep-green' :
-                    'bg-ep-silver/20 text-ep-muted'
+                    diff <= -2 ? 'bg-ch-orange/30 text-ch-orange' :
+                    diff === -1 ? 'bg-ch-orange/15 text-ch-orange/80' :
+                    diff === 0 ? 'bg-ch-green/15 text-ch-green' :
+                    'bg-ch-silver/20 text-ch-muted'
                   }`}>
                     {diff <= -2 ? 'Eagle+' : diff === -1 ? 'Birdie' : diff === 0 ? 'Par' : `+${diff}`}
                   </span>
@@ -424,14 +424,14 @@ export default function ScoreEntry() {
 
       {/* Running totals */}
       {info.players.some(p => Object.keys(holes[p.id] ?? {}).length > 0) && (
-        <div className="bg-ep-sand/60 border-t border-ep-silver/20 px-4 py-2">
+        <div className="bg-ch-sand/60 border-t border-ch-silver/20 px-4 py-2">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-ep-muted">
+              <tr className="text-ch-muted">
                 <th className="text-left font-normal pb-0.5">Player</th>
                 <th className="text-center font-normal pb-0.5 w-10">Out</th>
                 <th className="text-center font-normal pb-0.5 w-10">In</th>
-                <th className="text-center font-semibold pb-0.5 w-10 text-ep-green/80">Tot</th>
+                <th className="text-center font-semibold pb-0.5 w-10 text-ch-green/80">Tot</th>
               </tr>
             </thead>
             <tbody>
@@ -442,10 +442,10 @@ export default function ScoreEntry() {
                 const hasBack = allHoleNums.filter(n => n >= 10).some(n => holes[p.id]?.[String(n)] != null);
                 return (
                   <tr key={p.id}>
-                    <td className="py-0.5 text-ep-green/80 font-medium">{p.name.split(' ')[0]}</td>
-                    <td className="py-0.5 text-center text-ep-muted">{hasFront ? front : '—'}</td>
-                    <td className="py-0.5 text-center text-ep-muted">{hasBack ? back : '—'}</td>
-                    <td className="py-0.5 text-center font-bold text-ep-green">{hasFront || hasBack ? front + back : '—'}</td>
+                    <td className="py-0.5 text-ch-green/80 font-medium">{p.name.split(' ')[0]}</td>
+                    <td className="py-0.5 text-center text-ch-muted">{hasFront ? front : '—'}</td>
+                    <td className="py-0.5 text-center text-ch-muted">{hasBack ? back : '—'}</td>
+                    <td className="py-0.5 text-center font-bold text-ch-green">{hasFront || hasBack ? front + back : '—'}</td>
                   </tr>
                 );
               })}
@@ -455,7 +455,7 @@ export default function ScoreEntry() {
       )}
 
       {/* Navigation */}
-      <div className="sticky bottom-0 bg-ep-cream border-t border-ep-silver/20 px-4 py-3 flex gap-2">
+      <div className="sticky bottom-0 bg-ch-cream border-t border-ch-silver/20 px-4 py-3 flex gap-2">
         <button
           onClick={() => currentIdx > 0 && goToHole(allHoleNums[currentIdx - 1])}
           disabled={currentIdx === 0}
@@ -471,7 +471,7 @@ export default function ScoreEntry() {
         ) : (
           <button
             onClick={() => goToHole(allHoleNums[currentIdx + 1])}
-            className={`flex-1 min-h-[44px] ${holeComplete ? 'btn-primary ring-4 ring-ep-orange/40 font-bold' : 'btn-secondary'}`}
+            className={`flex-1 min-h-[44px] ${holeComplete ? 'btn-primary ring-4 ring-ch-orange/40 font-bold' : 'btn-secondary'}`}
           >
             {holeComplete ? 'Next hole' : 'Next'} <ChevronRight size={16} />
           </button>
@@ -483,8 +483,8 @@ export default function ScoreEntry() {
 
 function SaveChip({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
   const cls = status === 'saved' || status === 'saving'
-    ? 'bg-ep-cream/20 text-ep-cream'
-    : 'bg-ep-orange text-ep-cream';
+    ? 'bg-ch-cream/20 text-ch-cream'
+    : 'bg-ch-orange text-ch-cream';
   const base = `inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${cls}`;
   const content = (
     <>
@@ -533,27 +533,27 @@ function ReviewScreen({
 
   return (
     <div className="max-w-lg mx-auto min-h-screen flex flex-col">
-      <div className="bg-ep-green text-ep-cream px-2 py-2 flex items-center gap-2 sticky top-0 z-10">
-        <button onClick={onEdit} aria-label="Back to entry" className="w-11 h-11 flex items-center justify-center hover:text-ep-cream/80">
+      <div className="bg-ch-green text-ch-cream px-2 py-2 flex items-center gap-2 sticky top-0 z-10">
+        <button onClick={onEdit} aria-label="Back to entry" className="w-11 h-11 flex items-center justify-center hover:text-ch-cream/80">
           <ChevronLeft size={22} />
         </button>
         <div className="flex-1">
           <div className="font-heading font-semibold">Review Scorecard</div>
-          <div className="text-xs text-ep-cream/70">{info.courseName} · Group {info.groupNumber}</div>
+          <div className="text-xs text-ch-cream/70">{info.courseName} · Group {info.groupNumber}</div>
         </div>
         <div className="pr-2"><SaveChip status={saveStatus} onRetry={onRetrySave} /></div>
       </div>
 
       <div className="flex-1 px-4 py-4 overflow-auto">
         {missingScores.length > 0 && (
-          <div className="bg-ep-orange/10 border border-ep-orange/40 rounded-lg p-3 mb-4 text-sm text-ep-orange">
+          <div className="bg-ch-orange/10 border border-ch-orange/40 rounded-lg p-3 mb-4 text-sm text-ch-orange">
             <div className="font-semibold mb-1">Missing scores</div>
             <div className="flex flex-wrap gap-2 mb-2">
               {missingHoles.map(n => (
                 <button
                   key={n}
                   onClick={() => onJump(n)}
-                  className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-ep-orange/60 bg-ep-cream text-ep-orange font-medium underline"
+                  className="min-h-[44px] min-w-[44px] px-3 rounded-lg border border-ch-orange/60 bg-ch-cream text-ch-orange font-medium underline"
                 >
                   Hole {n}
                 </button>
@@ -562,7 +562,7 @@ function ReviewScreen({
             {missingScores.map((m, i) => (
               <div key={i}>{m.player} · Hole {m.hole}</div>
             ))}
-            <label className="flex items-start gap-2 mt-3 min-h-[44px] cursor-pointer text-ep-green">
+            <label className="flex items-start gap-2 mt-3 min-h-[44px] cursor-pointer text-ch-green">
               <input
                 type="checkbox"
                 checked={ackMissing}
@@ -578,12 +578,12 @@ function ReviewScreen({
         <div className="card overflow-x-auto mb-4">
           <table className="w-full text-xs">
             <thead>
-              <tr className="bg-ep-sand">
-                <th className="text-left px-3 py-2 font-medium text-ep-muted">Player</th>
+              <tr className="bg-ch-sand">
+                <th className="text-left px-3 py-2 font-medium text-ch-muted">Player</th>
                 {allHoleNums.map(n => (
-                  <th key={n} className="px-1 py-2 text-center text-ep-muted font-normal">{n}</th>
+                  <th key={n} className="px-1 py-2 text-center text-ch-muted font-normal">{n}</th>
                 ))}
-                <th className="px-2 py-2 text-center font-medium text-ep-green/80">Tot</th>
+                <th className="px-2 py-2 text-center font-medium text-ch-green/80">Tot</th>
               </tr>
             </thead>
             <tbody>
@@ -592,8 +592,8 @@ function ReviewScreen({
                 const total = scoredNums.reduce((sum, n) => sum + holes[player.id][String(n)], 0);
                 const isComplete = scoredNums.length === allHoleNums.length;
                 return (
-                  <tr key={player.id} className="border-t border-ep-silver/20">
-                    <td className="px-3 py-2 font-medium text-ep-green whitespace-nowrap">{player.name}</td>
+                  <tr key={player.id} className="border-t border-ch-silver/20">
+                    <td className="px-3 py-2 font-medium text-ch-green whitespace-nowrap">{player.name}</td>
                     {allHoleNums.map(n => {
                       const s = holes[player.id]?.[String(n)];
                       const hInfo = info.holes.find(h => h.number === n);
@@ -601,10 +601,10 @@ function ReviewScreen({
                       return (
                         <td key={n} className="px-1 py-2 text-center">
                           <span className={`inline-block w-5 h-5 rounded text-center leading-5 ${
-                            s == null ? 'text-ep-muted/80' :
-                            diff != null && diff <= -2 ? 'bg-ep-orange/30 font-bold' :
-                            diff === -1 ? 'bg-ep-orange/15' :
-                            diff === 0 ? 'bg-ep-green/10' :
+                            s == null ? 'text-ch-muted/80' :
+                            diff != null && diff <= -2 ? 'bg-ch-orange/30 font-bold' :
+                            diff === -1 ? 'bg-ch-orange/15' :
+                            diff === 0 ? 'bg-ch-green/10' :
                             ''
                           }`}>
                             {s ?? '–'}
@@ -612,40 +612,40 @@ function ReviewScreen({
                         </td>
                       );
                     })}
-                    <td className="px-2 py-2 text-center font-bold text-ep-green">
+                    <td className="px-2 py-2 text-center font-bold text-ch-green">
                       {scoredNums.length === 0 ? '–' : isComplete ? total : `${total}*`}
                     </td>
                   </tr>
                 );
               })}
               {/* Par row */}
-              <tr className="border-t border-ep-silver/30 bg-ep-sand">
-                <td className="px-3 py-1 text-ep-muted text-xs">Par</td>
+              <tr className="border-t border-ch-silver/30 bg-ch-sand">
+                <td className="px-3 py-1 text-ch-muted text-xs">Par</td>
                 {allHoleNums.map(n => {
                   const hInfo = info.holes.find(h => h.number === n);
-                  return <td key={n} className="px-1 py-1 text-center text-ep-muted">{hInfo?.par ?? 4}</td>;
+                  return <td key={n} className="px-1 py-1 text-center text-ch-muted">{hInfo?.par ?? 4}</td>;
                 })}
-                <td className="px-2 py-1 text-center text-ep-green/80 font-medium">{info.par}</td>
+                <td className="px-2 py-1 text-center text-ch-green/80 font-medium">{info.par}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <p className="text-xs text-ep-muted text-center mb-1">
+        <p className="text-xs text-ch-muted text-center mb-1">
           Compare with your paper scorecard before submitting. The admin will do a final review.
         </p>
         {missingScores.length > 0 && (
-          <p className="text-xs text-ep-orange text-center mb-4">* Partial total — some holes not yet scored.</p>
+          <p className="text-xs text-ch-orange text-center mb-4">* Partial total — some holes not yet scored.</p>
         )}
         {error && (
-          <div role="alert" className="bg-ep-orange/10 border border-ep-orange/40 rounded-lg p-3 text-sm text-ep-orange flex items-start gap-2">
+          <div role="alert" className="bg-ch-orange/10 border border-ch-orange/40 rounded-lg p-3 text-sm text-ch-orange flex items-start gap-2">
             <AlertCircle size={16} className="mt-0.5 shrink-0" />
             <span>{error}</span>
           </div>
         )}
       </div>
 
-      <div className="sticky bottom-0 bg-ep-cream border-t border-ep-silver/20 px-4 py-3 flex gap-2">
+      <div className="sticky bottom-0 bg-ch-cream border-t border-ch-silver/20 px-4 py-3 flex gap-2">
         <button onClick={onEdit} className="btn-secondary flex-1 min-h-[44px]">Edit Scores</button>
         <button
           onClick={onSubmit}

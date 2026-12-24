@@ -206,21 +206,21 @@ export default function TeeSheetEditor({
   }
 
   const chipBase = 'flex items-center gap-1 text-xs rounded-full transition-colors';
-  const selectedRing = 'ring-2 ring-ep-orange';
+  const selectedRing = 'ring-2 ring-ch-orange';
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div>
           <p className="label mb-1.5">Start Format</p>
-          <div className="flex rounded-lg border border-ep-silver/30 overflow-hidden w-fit text-sm">
+          <div className="flex rounded-lg border border-ch-silver/30 overflow-hidden w-fit text-sm">
             {(['sequential', 'shotgun'] as const).map(fmt => (
               <button
                 key={fmt}
                 type="button"
                 onClick={() => setStartFormat(fmt)}
                 className={`px-4 py-1.5 font-medium capitalize transition-colors ${
-                  startFormat === fmt ? 'bg-ep-green text-ep-cream' : 'bg-ep-cream text-ep-muted hover:bg-ep-sand'
+                  startFormat === fmt ? 'bg-ch-green text-ch-cream' : 'bg-ch-cream text-ch-muted hover:bg-ch-sand'
                 }`}
               >
                 {fmt}
@@ -242,7 +242,7 @@ export default function TeeSheetEditor({
 
       {/* Auto-fill panel */}
       {fillOpen && (
-        <div className="bg-ep-cream rounded-lg border border-ep-silver/30 p-3 space-y-3">
+        <div className="bg-ch-cream rounded-lg border border-ch-silver/30 p-3 space-y-3">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div>
               <label className="label">Group size</label>
@@ -272,7 +272,7 @@ export default function TeeSheetEditor({
               </select>
             </div>
           </div>
-          <p className="text-xs text-ep-muted">
+          <p className="text-xs text-ch-muted">
             {startFormat === 'shotgun'
               ? 'Shotgun: every group tees off at the first tee time; each group gets the next starting hole.'
               : 'Each group tees off one interval after the previous.'}
@@ -280,7 +280,7 @@ export default function TeeSheetEditor({
             {' '}Nothing is saved until you press Save Tee Sheet.
           </p>
           {confirmReplace ? (
-            <div role="alertdialog" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-ep-green">
+            <div role="alertdialog" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-ch-green">
               <p>This replaces the current pairings (not yet saved). Continue?</p>
               <div className="flex gap-2 mt-2">
                 <button type="button" onClick={runAutoFill} className="btn-primary text-xs">Replace pairings</button>
@@ -296,7 +296,7 @@ export default function TeeSheetEditor({
       )}
 
       {selected && (
-        <div className="flex items-center justify-between gap-2 text-xs bg-ep-orange/10 border border-ep-orange/40 text-ep-green rounded-lg px-3 py-2" role="status">
+        <div className="flex items-center justify-between gap-2 text-xs bg-ch-orange/10 border border-ch-orange/40 text-ch-green rounded-lg px-3 py-2" role="status">
           <span className="flex items-center gap-1.5">
             <ArrowLeftRight size={13} />
             Selected <strong>{nameOf(selected.pid)}</strong> — tap another player to swap, or a pairing's "Move here".
@@ -307,9 +307,9 @@ export default function TeeSheetEditor({
 
       <div className="space-y-3">
         {groups.map((group, gIdx) => (
-          <div key={gIdx} className="bg-ep-cream rounded-lg border border-ep-silver/30 p-3 space-y-2">
+          <div key={gIdx} className="bg-ch-cream rounded-lg border border-ch-silver/30 p-3 space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-ep-green">Pairing {group.groupNumber}</span>
+              <span className="text-sm font-semibold text-ch-green">Pairing {group.groupNumber}</span>
               <div className="flex items-center gap-2">
                 <input
                   type="time"
@@ -330,7 +330,7 @@ export default function TeeSheetEditor({
                   type="button"
                   title="Delete pairing"
                   onClick={() => setGroups(gs => gs.filter((_, i) => i !== gIdx).map((grp, i) => ({ ...grp, groupNumber: i + 1 })))}
-                  className="p-1 text-ep-muted/80 hover:text-red-400"
+                  className="p-1 text-ch-muted/80 hover:text-red-400"
                 >
                   <X size={14} />
                 </button>
@@ -342,13 +342,13 @@ export default function TeeSheetEditor({
                 if (!name) return null;
                 const isSel = selected?.pid === pid;
                 return (
-                  <span key={pid} className={`${chipBase} bg-ep-green/10 text-ep-green ${isSel ? selectedRing : ''}`}>
+                  <span key={pid} className={`${chipBase} bg-ch-green/10 text-ch-green ${isSel ? selectedRing : ''}`}>
                     <button
                       type="button"
                       title={selected ? 'Swap with selected player' : 'Select to swap or move'}
                       aria-pressed={isSel}
                       onClick={() => tapPlayer(pid, gIdx)}
-                      className="pl-2.5 pr-1 py-1 hover:text-ep-orange"
+                      className="pl-2.5 pr-1 py-1 hover:text-ch-orange"
                     >
                       {name}
                     </button>
@@ -364,9 +364,9 @@ export default function TeeSheetEditor({
                   </span>
                 );
               })}
-              {group.playerIds.length === 0 && <span className="text-xs text-ep-muted italic">No players yet</span>}
+              {group.playerIds.length === 0 && <span className="text-xs text-ch-muted italic">No players yet</span>}
               {selected && selected.g !== gIdx && (
-                <button type="button" onClick={() => moveSelectedTo(gIdx)} className="text-xs text-ep-orange font-semibold underline px-1.5 py-1">
+                <button type="button" onClick={() => moveSelectedTo(gIdx)} className="text-xs text-ch-orange font-semibold underline px-1.5 py-1">
                   Move here
                 </button>
               )}
@@ -409,7 +409,7 @@ export default function TeeSheetEditor({
         <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>
       )}
 
-      <div className="flex items-center justify-end gap-3 pt-1 border-t border-ep-silver/20">
+      <div className="flex items-center justify-end gap-3 pt-1 border-t border-ch-silver/20">
         {dirty && <span className="text-xs text-amber-700 font-medium">Unsaved changes</span>}
         <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
           {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
@@ -432,8 +432,8 @@ function UnassignedChip({
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <span className={`flex items-center bg-ep-sand text-ep-green text-xs rounded-full ${selected ? 'ring-2 ring-ep-orange' : ''}`}>
-        <button type="button" aria-pressed={selected} onClick={onSelect} className="pl-2.5 pr-1 py-1 hover:text-ep-orange">
+      <span className={`flex items-center bg-ch-sand text-ch-green text-xs rounded-full ${selected ? 'ring-2 ring-ch-orange' : ''}`}>
+        <button type="button" aria-pressed={selected} onClick={onSelect} className="pl-2.5 pr-1 py-1 hover:text-ch-orange">
           {name}
         </button>
         {groups.length > 0 && (
@@ -441,20 +441,20 @@ function UnassignedChip({
             type="button"
             aria-label={`Add ${name} to a pairing`}
             onClick={() => setOpen(o => !o)}
-            className="pr-2 pl-0.5 py-1 hover:text-ep-orange"
+            className="pr-2 pl-0.5 py-1 hover:text-ch-orange"
           >
             <Plus size={11} />
           </button>
         )}
       </span>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-20 bg-ep-cream border border-ep-silver/30 rounded-lg shadow-md min-w-[130px]">
+        <div className="absolute top-full left-0 mt-1 z-20 bg-ch-cream border border-ch-silver/30 rounded-lg shadow-md min-w-[130px]">
           {groups.map((g, idx) => (
             <button
               key={idx}
               type="button"
               onClick={() => { onAssign(idx); setOpen(false); }}
-              className="block w-full text-left px-3 py-2 text-xs hover:bg-ep-sand text-ep-green first:rounded-t-lg last:rounded-b-lg"
+              className="block w-full text-left px-3 py-2 text-xs hover:bg-ch-sand text-ch-green first:rounded-t-lg last:rounded-b-lg"
             >
               Group {g.groupNumber}{g.teeTime ? ` · ${g.teeTime}` : ''}
             </button>

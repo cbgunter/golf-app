@@ -20,7 +20,7 @@ export default function TournamentResultsPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <div className="max-w-4xl mx-auto px-4 py-8 text-ep-muted">Loading results...</div>;
+  if (loading) return <div className="max-w-4xl mx-auto px-4 py-8 text-ch-muted">Loading results...</div>;
   if (error) return <div className="max-w-4xl mx-auto px-4 py-8 text-red-500">{error}</div>;
   if (!results) return <div className="max-w-4xl mx-auto px-4 py-8 text-red-500">Results not found.</div>;
 
@@ -35,67 +35,67 @@ export default function TournamentResultsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
-      <Link to={`/tournament/${id}`} className="inline-flex items-center gap-1 text-sm text-ep-muted hover:text-ep-green mb-4">
+      <Link to={`/tournament/${id}`} className="inline-flex items-center gap-1 text-sm text-ch-muted hover:text-ch-green mb-4">
         <ArrowLeft size={14} /> Back to tournament
       </Link>
 
       <div className="mb-6">
-        <h1 className="text-3xl font-heading font-extrabold text-ep-green tracking-tight">{tournament.name}</h1>
-        <p className="text-ep-muted mt-1">Final Results</p>
+        <h1 className="text-3xl font-heading font-extrabold text-ch-green tracking-tight">{tournament.name}</h1>
+        <p className="text-ch-muted mt-1">Final Results</p>
       </div>
 
       {/* Payouts */}
       {(payouts.length > 0 && totalPot > 0) || ctpPot > 0 || ldPot > 0 ? (
-        <div className="card p-5 mb-6 border-l-4 border-ep-orange">
-          <h2 className="font-heading font-bold text-ep-green mb-4 flex items-center gap-2">
-            <Trophy size={18} className="text-ep-orange" /> Payouts
-            {totalPot > 0 && <span className="text-sm font-normal text-ep-muted">— ${totalPot.toFixed(0)} pot</span>}
+        <div className="card p-5 mb-6 border-l-4 border-ch-orange">
+          <h2 className="font-heading font-bold text-ch-green mb-4 flex items-center gap-2">
+            <Trophy size={18} className="text-ch-orange" /> Payouts
+            {totalPot > 0 && <span className="text-sm font-normal text-ch-muted">— ${totalPot.toFixed(0)} pot</span>}
           </h2>
           <div className="space-y-3">
             {payouts.map(p => (
               <div key={p.place} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${p.place === 1 ? 'bg-ep-orange/20 text-ep-orange' : p.place === 2 ? 'bg-ep-silver/30 text-ep-green' : 'bg-ep-sand text-ep-green/80'}`}>
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold ${p.place === 1 ? 'bg-ch-orange/20 text-ch-orange' : p.place === 2 ? 'bg-ch-silver/30 text-ch-green' : 'bg-ch-sand text-ch-green/80'}`}>
                     {p.place}
                   </span>
                   <div>
-                    <div className="font-medium text-ep-green">{p.player?.name ?? 'TBD'}</div>
-                    <div className="text-xs text-ep-muted">{p.label}</div>
+                    <div className="font-medium text-ch-green">{p.player?.name ?? 'TBD'}</div>
+                    <div className="text-xs text-ch-muted">{p.label}</div>
                   </div>
                 </div>
-                <span className="text-lg font-bold text-ep-orange">${p.amount.toFixed(0)}</span>
+                <span className="text-lg font-bold text-ch-orange">${p.amount.toFixed(0)}</span>
               </div>
             ))}
             {ctpPot > 0 && (closestToPin?.length ? closestToPin : [undefined]).map((c, i) => {
               // One row per decided CTP hole, each paid its share of the pot.
               const roundNo = c ? results.rounds.findIndex(r => r.id === c.roundId) + 1 : 0;
               return (
-                <div key={c ? `${c.roundId}-${c.hole}` : 'tbd'} className={`flex items-center justify-between pt-1 ${i === 0 ? 'border-t border-ep-silver/20' : ''}`}>
+                <div key={c ? `${c.roundId}-${c.hole}` : 'tbd'} className={`flex items-center justify-between pt-1 ${i === 0 ? 'border-t border-ch-silver/20' : ''}`}>
                   <div className="flex items-center gap-3">
                     <span className="w-7 h-7 flex items-center justify-center text-lg">📍</span>
                     <div>
-                      <div className="font-medium text-ep-green">{c?.player?.name ?? 'TBD'}</div>
-                      <div className="text-xs text-ep-muted">
+                      <div className="font-medium text-ch-green">{c?.player?.name ?? 'TBD'}</div>
+                      <div className="text-xs text-ch-muted">
                         Closest to Pin{c ? ` · ${results.rounds.length > 1 && roundNo > 0 ? `R${roundNo} ` : ''}Hole ${c.hole}` : ''}
                       </div>
                     </div>
                   </div>
-                  <span className="text-lg font-bold text-ep-orange">${(() => { const amt = c?.amount ?? ctpPot; return amt % 1 ? amt.toFixed(2) : amt.toFixed(0); })()}</span>
+                  <span className="text-lg font-bold text-ch-orange">${(() => { const amt = c?.amount ?? ctpPot; return amt % 1 ? amt.toFixed(2) : amt.toFixed(0); })()}</span>
                 </div>
               );
             })}
             {ldPot > 0 && (
-              <div className="flex items-center justify-between pt-1 border-t border-ep-silver/20">
+              <div className="flex items-center justify-between pt-1 border-t border-ch-silver/20">
                 <div className="flex items-center gap-3">
                   <span className="w-7 h-7 flex items-center justify-center text-lg">🏌️</span>
                   <div>
-                    <div className="font-medium text-ep-green">
+                    <div className="font-medium text-ch-green">
                       {longestDrive?.[0]?.player?.name ?? 'TBD'}
                     </div>
-                    <div className="text-xs text-ep-muted">Longest Drive</div>
+                    <div className="text-xs text-ch-muted">Longest Drive</div>
                   </div>
                 </div>
-                <span className="text-lg font-bold text-ep-orange">${ldPot.toFixed(0)}</span>
+                <span className="text-lg font-bold text-ch-orange">${ldPot.toFixed(0)}</span>
               </div>
             )}
           </div>
@@ -104,9 +104,9 @@ export default function TournamentResultsPage() {
 
       {/* Leaderboard */}
       <div className="card mb-6">
-        <div className="px-5 py-4 border-b border-ep-silver/20">
-          <h2 className="font-heading font-bold text-ep-green">Leaderboard</h2>
-          <p className="text-xs text-ep-muted mt-0.5">
+        <div className="px-5 py-4 border-b border-ch-silver/20">
+          <h2 className="font-heading font-bold text-ch-green">Leaderboard</h2>
+          <p className="text-xs text-ch-muted mt-0.5">
             {isCup
               ? "Sorted by cup points (most wins). Points come from each round's finish."
               : `Sorted by ${isNet ? 'net' : 'gross'} score (lowest wins)`}
@@ -115,7 +115,7 @@ export default function TournamentResultsPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-ep-sand text-ep-muted text-xs">
+              <tr className="bg-ch-sand text-ch-muted text-xs">
                 <th className="text-left px-5 py-2.5 font-medium">Rank</th>
                 <th className="text-left px-3 py-2.5 font-medium">Player</th>
                 {isCup && <th className="text-center px-3 py-2.5 font-medium">Pts</th>}
@@ -127,7 +127,7 @@ export default function TournamentResultsPage() {
                 <th className="px-3 py-2.5" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-ep-silver/10">
+            <tbody className="divide-y divide-ch-silver/10">
               {activeLeaderboard.map((entry, idx) => {
                 const payout = payouts.find(p => p.player?.id === entry.player.id);
                 const isExpanded = expandedPlayer === entry.player.id;
@@ -135,26 +135,26 @@ export default function TournamentResultsPage() {
                   <>
                     <tr
                       key={entry.player.id}
-                      className={`${idx === 0 ? 'bg-ep-orange/10' : idx % 2 === 0 ? 'bg-ep-cream' : 'bg-ep-sand/40'} cursor-pointer hover:bg-ep-sand/50`}
+                      className={`${idx === 0 ? 'bg-ch-orange/10' : idx % 2 === 0 ? 'bg-ch-cream' : 'bg-ch-sand/40'} cursor-pointer hover:bg-ch-sand/50`}
                       onClick={() => setExpandedPlayer(isExpanded ? null : entry.player.id)}
                     >
-                      <td className="px-5 py-3 font-bold text-ep-green">
+                      <td className="px-5 py-3 font-bold text-ch-green">
                         {idx === 0 ? '🏆' : entry.rank}
                       </td>
-                      <td className="px-3 py-3 font-medium text-ep-green">{entry.player.name}</td>
-                      {isCup && <td className="px-3 py-3 text-center font-bold text-ep-green">{formatPoints(entry.cupPoints ?? 0)}</td>}
-                      <td className="px-3 py-3 text-center text-ep-muted">{entry.player.handicapIndex.toFixed(1)}</td>
+                      <td className="px-3 py-3 font-medium text-ch-green">{entry.player.name}</td>
+                      {isCup && <td className="px-3 py-3 text-center font-bold text-ch-green">{formatPoints(entry.cupPoints ?? 0)}</td>}
+                      <td className="px-3 py-3 text-center text-ch-muted">{entry.player.handicapIndex.toFixed(1)}</td>
                       {tournament.isGross && <td className="px-3 py-3 text-center">{entry.totalGross}</td>}
                       {tournament.isNet && <td className="px-3 py-3 text-center font-semibold">{entry.totalNet}</td>}
-                      <td className="px-3 py-3 text-center text-ep-muted">{entry.scores.length}</td>
-                      <td className="px-3 py-3 text-center font-semibold text-ep-orange">
+                      <td className="px-3 py-3 text-center text-ch-muted">{entry.scores.length}</td>
+                      <td className="px-3 py-3 text-center font-semibold text-ch-orange">
                         {payout ? `$${payout.amount.toFixed(0)}` : '—'}
                       </td>
-                      <td className="px-3 py-3 text-ep-muted text-xs">{isExpanded ? '▲' : '▼'}</td>
+                      <td className="px-3 py-3 text-ch-muted text-xs">{isExpanded ? '▲' : '▼'}</td>
                     </tr>
                     {isExpanded && (
                       <tr key={`${entry.player.id}-detail`}>
-                        <td colSpan={isCup ? 9 : 8} className="px-5 py-4 bg-ep-sand/50 border-t border-ep-silver/20">
+                        <td colSpan={isCup ? 9 : 8} className="px-5 py-4 bg-ch-sand/50 border-t border-ch-silver/20">
                           <ScoreBreakdown entry={entry} rounds={results.rounds} isNet={isNet} />
                         </td>
                       </tr>
@@ -164,14 +164,14 @@ export default function TournamentResultsPage() {
               })}
               {wdEntries.map(entry => (
                 <tr key={entry.player.id} className="opacity-50">
-                  <td className="px-5 py-3 text-xs font-semibold text-ep-muted">WD</td>
-                  <td className="px-3 py-3 font-medium text-ep-green/80 line-through">{entry.player.name}</td>
-                  {isCup && <td className="px-3 py-3 text-center text-ep-muted">—</td>}
-                  <td className="px-3 py-3 text-center text-ep-muted">{entry.player.handicapIndex.toFixed(1)}</td>
-                  {tournament.isGross && <td className="px-3 py-3 text-center text-ep-muted">—</td>}
-                  {tournament.isNet && <td className="px-3 py-3 text-center text-ep-muted">—</td>}
-                  <td className="px-3 py-3 text-center text-ep-muted">—</td>
-                  <td className="px-3 py-3 text-center text-ep-muted">—</td>
+                  <td className="px-5 py-3 text-xs font-semibold text-ch-muted">WD</td>
+                  <td className="px-3 py-3 font-medium text-ch-green/80 line-through">{entry.player.name}</td>
+                  {isCup && <td className="px-3 py-3 text-center text-ch-muted">—</td>}
+                  <td className="px-3 py-3 text-center text-ch-muted">{entry.player.handicapIndex.toFixed(1)}</td>
+                  {tournament.isGross && <td className="px-3 py-3 text-center text-ch-muted">—</td>}
+                  {tournament.isNet && <td className="px-3 py-3 text-center text-ch-muted">—</td>}
+                  <td className="px-3 py-3 text-center text-ch-muted">—</td>
+                  <td className="px-3 py-3 text-center text-ch-muted">—</td>
                   <td className="px-3 py-3" />
                 </tr>
               ))}
@@ -183,14 +183,14 @@ export default function TournamentResultsPage() {
       {/* Special contests */}
       {((closestToPin?.length ?? 0) > 0 || (longestDrive?.length ?? 0) > 0) && (
         <div className="card p-5 mb-6">
-          <h2 className="font-heading font-bold text-ep-green mb-4">Special Contests</h2>
+          <h2 className="font-heading font-bold text-ch-green mb-4">Special Contests</h2>
           <div className="space-y-3">
             {closestToPin?.map((c, i) => (
               <div key={i} className="flex items-center gap-3">
-                <span className="text-ep-orange">📍</span>
+                <span className="text-ch-orange">📍</span>
                 <div>
-                  <div className="text-sm font-medium text-ep-green">Closest to Pin — Hole {c.hole}</div>
-                  <div className="text-xs text-ep-muted">{c.player?.name ?? 'TBD'}</div>
+                  <div className="text-sm font-medium text-ch-green">Closest to Pin — Hole {c.hole}</div>
+                  <div className="text-xs text-ch-muted">{c.player?.name ?? 'TBD'}</div>
                 </div>
               </div>
             ))}
@@ -198,8 +198,8 @@ export default function TournamentResultsPage() {
               <div key={i} className="flex items-center gap-3">
                 <span>🏌️</span>
                 <div>
-                  <div className="text-sm font-medium text-ep-green">Longest Drive — Hole {l.hole}</div>
-                  <div className="text-xs text-ep-muted">{l.player?.name ?? 'TBD'}</div>
+                  <div className="text-sm font-medium text-ch-green">Longest Drive — Hole {l.hole}</div>
+                  <div className="text-xs text-ch-muted">{l.player?.name ?? 'TBD'}</div>
                 </div>
               </div>
             ))}
@@ -219,29 +219,29 @@ function ScoreBreakdown({ entry, rounds, isNet }: {
 
   return (
     <div>
-      <p className="text-xs font-heading font-semibold text-ep-muted uppercase tracking-wider mb-2">Round Breakdown</p>
+      <p className="text-xs font-heading font-semibold text-ch-muted uppercase tracking-wider mb-2">Round Breakdown</p>
       <div className="space-y-2">
         {entry.scores.map(score => {
           const round = rounds.find(r => r.id === score.roundId);
           const showAdj = expandedAdjustments === score.id;
           return (
-            <div key={score.id} className="bg-ep-cream rounded-lg border border-ep-silver/30 p-3">
+            <div key={score.id} className="bg-ch-cream rounded-lg border border-ch-silver/30 p-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <div className="font-medium text-sm text-ep-green">{round?.courseName ?? 'Unknown Course'}</div>
-                  <div className="text-xs text-ep-muted">
+                  <div className="font-medium text-sm text-ch-green">{round?.courseName ?? 'Unknown Course'}</div>
+                  <div className="text-xs text-ch-muted">
                     {round ? parseLocalDate(round.date).toLocaleDateString() : ''} · Par {round?.par} · Course HCP {score.courseHandicap}
                     {round && ` · ${ROUND_FORMAT_LABELS[round.format ?? 'stroke_play']}`}
                     {entry.pointsByRound?.[score.roundId] !== undefined && ` · ${formatPoints(entry.pointsByRound[score.roundId]!)} cup pts`}
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-semibold text-ep-green">
+                  <div className="text-sm font-semibold text-ch-green">
                     {isNet ? `Net ${score.netTotal}` : `Gross ${score.grossTotal}`}
-                    {isNet && <span className="text-xs text-ep-muted ml-2">(Gross {score.grossTotal})</span>}
+                    {isNet && <span className="text-xs text-ch-muted ml-2">(Gross {score.grossTotal})</span>}
                   </div>
                   {score.handicapDifferential !== undefined && (
-                    <div className="text-xs text-ep-muted">Differential: {score.handicapDifferential}</div>
+                    <div className="text-xs text-ch-muted">Differential: {score.handicapDifferential}</div>
                   )}
                 </div>
               </div>
@@ -249,7 +249,7 @@ function ScoreBreakdown({ entry, rounds, isNet }: {
               {score.adjustments.length > 0 && (
                 <button
                   onClick={() => setExpandedAdjustments(showAdj ? null : score.id)}
-                  className="mt-2 text-xs text-ep-orange hover:underline flex items-center gap-1"
+                  className="mt-2 text-xs text-ch-orange hover:underline flex items-center gap-1"
                 >
                   <Info size={11} />
                   {showAdj ? 'Hide' : 'Show'} score adjustments ({score.adjustments.length})
@@ -259,11 +259,11 @@ function ScoreBreakdown({ entry, rounds, isNet }: {
               {showAdj && (
                 <div className="mt-2 space-y-1.5">
                   {score.adjustments.map((adj, i) => (
-                    <div key={i} className="text-xs bg-ep-sand rounded p-2 text-ep-green/80">
-                      <span className="font-medium text-ep-green">[{adj.type.toUpperCase()}]</span>
+                    <div key={i} className="text-xs bg-ch-sand rounded p-2 text-ch-green/80">
+                      <span className="font-medium text-ch-green">[{adj.type.toUpperCase()}]</span>
                       {adj.hole ? ` Hole ${adj.hole}:` : ''} {adj.reason}
                       {adj.originalValue !== adj.adjustedValue && (
-                        <span className="ml-1 text-ep-muted">({adj.originalValue} → {adj.adjustedValue})</span>
+                        <span className="ml-1 text-ch-muted">({adj.originalValue} → {adj.adjustedValue})</span>
                       )}
                     </div>
                   ))}

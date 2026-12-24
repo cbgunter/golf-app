@@ -24,12 +24,12 @@ export default function ScoreStepper({ name, value, par, onChange }: Props) {
           type="button"
           aria-label={`Decrease ${name} score`}
           onClick={() => step(-1)}
-          className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-lg border-2 border-ep-silver/50 bg-ep-cream text-ep-green flex items-center justify-center active:bg-ep-sand"
+          className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-lg border-2 border-ch-silver/50 bg-ch-cream text-ch-green flex items-center justify-center active:bg-ch-sand"
         >
           <Minus size={22} />
         </button>
         <div
-          className={`flex-1 text-center text-4xl font-heading font-extrabold ${value == null ? 'text-ep-muted' : 'text-ep-green'}`}
+          className={`flex-1 text-center text-4xl font-heading font-extrabold ${value == null ? 'text-ch-muted' : 'text-ch-green'}`}
           aria-live="polite"
         >
           {value ?? '–'}
@@ -38,7 +38,7 @@ export default function ScoreStepper({ name, value, par, onChange }: Props) {
           type="button"
           aria-label={`Increase ${name} score`}
           onClick={() => step(1)}
-          className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-lg border-2 border-ep-silver/50 bg-ep-cream text-ep-green flex items-center justify-center active:bg-ep-sand"
+          className="w-12 h-12 min-w-[44px] min-h-[44px] rounded-lg border-2 border-ch-silver/50 bg-ch-cream text-ch-green flex items-center justify-center active:bg-ch-sand"
         >
           <Plus size={22} />
         </button>
@@ -54,8 +54,8 @@ export default function ScoreStepper({ name, value, par, onChange }: Props) {
               onClick={() => onChange(n)}
               className={`min-h-[44px] rounded-lg text-xs font-medium border-2 transition-colors ${
                 selected
-                  ? 'bg-ep-green text-ep-cream border-ep-green'
-                  : 'bg-ep-cream text-ep-green border-ep-silver/50 active:bg-ep-sand'
+                  ? 'bg-ch-green text-ch-cream border-ch-green'
+                  : 'bg-ch-cream text-ch-green border-ch-silver/50 active:bg-ch-sand'
               }`}
             >
               <div className="text-base font-bold leading-none">{n}</div>

@@ -15,8 +15,8 @@ export default class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="max-w-2xl mx-auto px-4 py-16 text-center">
           <div className="text-4xl mb-4">⛳</div>
-          <h2 className="text-xl font-bold text-ep-green mb-2">Something went wrong</h2>
-          <p className="text-sm text-ep-muted mb-6">{this.state.error.message}</p>
+          <h2 className="text-xl font-bold text-ch-green mb-2">Something went wrong</h2>
+          <p className="text-sm text-ch-muted mb-6">{this.state.error.message}</p>
           <button
             onClick={() => { this.setState({ error: null }); window.location.reload(); }}
             className="btn-primary"

@@ -35,7 +35,7 @@ export default function AdminTournaments() {
     }
   }
 
-  if (loading) return <div className="text-ep-muted">Loading...</div>;
+  if (loading) return <div className="text-ch-muted">Loading...</div>;
 
   const visible = statusFilter === 'all' ? tournaments : tournaments.filter(t => t.status === statusFilter);
 
@@ -49,13 +49,13 @@ export default function AdminTournaments() {
       </div>
 
       {/* Status filter tabs */}
-      <div className="flex gap-1 border-b border-ep-silver/20">
+      <div className="flex gap-1 border-b border-ch-silver/20">
         {STATUS_FILTERS.map(s => (
           <button
             key={s}
             onClick={() => setSearchParams(s === 'all' ? {} : { status: s })}
             className={`px-3 pb-2 pt-1 text-sm font-medium capitalize border-b-2 transition-colors -mb-px ${
-              statusFilter === s ? 'border-ep-orange text-ep-orange' : 'border-transparent text-ep-muted hover:text-ep-green'
+              statusFilter === s ? 'border-ch-orange text-ch-orange' : 'border-transparent text-ch-muted hover:text-ch-green'
             }`}
           >
             {s}
@@ -65,8 +65,8 @@ export default function AdminTournaments() {
 
       {visible.length === 0 ? (
         <div className="card p-10 text-center">
-          <Trophy size={40} className="text-ep-muted mx-auto mb-3" />
-          <p className="text-ep-muted">{statusFilter === 'all' ? 'No tournaments yet.' : `No ${statusFilter} tournaments.`}</p>
+          <Trophy size={40} className="text-ch-muted mx-auto mb-3" />
+          <p className="text-ch-muted">{statusFilter === 'all' ? 'No tournaments yet.' : `No ${statusFilter} tournaments.`}</p>
           {statusFilter === 'all' && (
             <Link to="/tournaments/new" className="btn-primary mt-4 inline-flex">
               <Plus size={15} /> Create First Tournament
@@ -74,22 +74,22 @@ export default function AdminTournaments() {
           )}
         </div>
       ) : (
-        <div className="card divide-y divide-ep-silver/20">
+        <div className="card divide-y divide-ch-silver/20">
           {visible.map(t => (
             <Link
               key={t.id}
               to={`/tournaments/${t.id}`}
-              className="flex items-center justify-between px-5 py-4 hover:bg-ep-sand/50 transition-colors group"
+              className="flex items-center justify-between px-5 py-4 hover:bg-ch-sand/50 transition-colors group"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
                   <StatusBadge status={t.status} />
-                  <span className="text-xs text-ep-muted">
+                  <span className="text-xs text-ch-muted">
                     {t.roundIds.length} round{t.roundIds.length !== 1 ? 's' : ''} · {t.playerIds.length} players
                   </span>
                 </div>
-                <div className="font-medium text-ep-green group-hover:text-ep-orange transition-colors truncate">{t.name}</div>
-                <div className="text-xs text-ep-muted mt-0.5">
+                <div className="font-medium text-ch-green group-hover:text-ch-orange transition-colors truncate">{t.name}</div>
+                <div className="text-xs text-ch-muted mt-0.5">
                   {parseLocalDate(t.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   {t.entryFee > 0 && ` · $${t.entryFee} entry`}
                 </div>
@@ -97,12 +97,12 @@ export default function AdminTournaments() {
               <div className="flex items-center gap-1 shrink-0">
                 <button
                   onClick={e => handleDelete(e, t)}
-                  className="p-1.5 text-ep-muted/80 hover:text-red-400 transition-colors rounded"
+                  className="p-1.5 text-ch-muted/80 hover:text-red-400 transition-colors rounded"
                   title="Delete tournament"
                 >
                   <Trash2 size={15} />
                 </button>
-                <ChevronRight size={16} className="text-ep-muted/80" />
+                <ChevronRight size={16} className="text-ch-muted/80" />
               </div>
             </Link>
           ))}

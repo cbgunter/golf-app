@@ -17,21 +17,21 @@ export default function AttentionRow({ data }: { data: TournamentEventData }) {
   const { tournament: t, rounds, drafts, info, to, degraded } = data;
   const activeRounds = rounds.filter(r => r.status === 'in_progress' || (r.teeTimeGroups?.length && r.status !== 'completed'));
   return (
-    <div className={`px-5 py-4 ${info.urgent ? 'border-l-4 border-ep-orange' : 'border-l-4 border-transparent'}`}>
+    <div className={`px-5 py-4 ${info.urgent ? 'border-l-4 border-ch-orange' : 'border-l-4 border-transparent'}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-medium text-ep-green">{t.name}</span>
+            <span className="font-medium text-ch-green">{t.name}</span>
             <span className={info.urgent ? 'badge-gold' : 'badge-gray'}>{info.label}</span>
           </div>
-          <p className="text-sm text-ep-muted mt-1">
+          <p className="text-sm text-ch-muted mt-1">
             {degraded ? 'Could not load round details. Open the tournament to check.' : info.description}
           </p>
           {!degraded && activeRounds.length > 0 && (
             <div className="mt-2 space-y-2">
               {activeRounds.map(r => (
                 <div key={r.id}>
-                  {activeRounds.length > 1 && <div className="text-xs text-ep-muted mb-1">{r.courseName}</div>}
+                  {activeRounds.length > 1 && <div className="text-xs text-ch-muted mb-1">{r.courseName}</div>}
                   <RoundProgressStrip
                     round={r}
                     drafts={drafts.filter(d => d.roundId === r.id)}

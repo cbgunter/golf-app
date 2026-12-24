@@ -1,6 +1,6 @@
 # Experience Spec
 
-UX contract for the admin and player experiences. Companion to `docs/ARCHITECTURE.md` (data, routes) and `ch-tournaments-branding-guidelines.md` (visuals). Follow `AGENTS.md` conventions: `ep-*` tokens, shared classes, `computeRoundResult` for ranking, `ctpContests(round)`, `parseLocalDate`.
+UX contract for the admin and player experiences. Companion to `docs/ARCHITECTURE.md` (data, routes) and `ch-tournaments-branding-guidelines.md` (visuals). Follow `AGENTS.md` conventions: `ch-*` tokens, shared classes, `computeRoundResult` for ranking, `ctpContests(round)`, `parseLocalDate`.
 
 ## Personas
 

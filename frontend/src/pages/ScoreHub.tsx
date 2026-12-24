@@ -42,15 +42,15 @@ export default function ScoreHub() {
       {showHelp && <ScorekeeperHelp onClose={() => setShowHelp(false)} />}
 
       {/* Sticky header */}
-      <div className="bg-ep-green text-ep-cream px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-        <Link to="/" className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-ep-cream/70 hover:text-ep-cream transition-colors">
+      <div className="bg-ch-green text-ch-cream px-4 py-3 flex items-center justify-between sticky top-0 z-10">
+        <Link to="/" className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-ch-cream/70 hover:text-ch-cream transition-colors">
           <ChevronLeft size={18} />
           <span className="text-sm">Home</span>
         </Link>
         <span className="font-heading font-semibold text-base">Score Entry</span>
         <button
           onClick={() => setShowHelp(true)}
-          className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-xs text-ep-cream/70 hover:text-ep-cream transition-colors"
+          className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-xs text-ch-cream/70 hover:text-ch-cream transition-colors"
         >
           <HelpCircle size={15} />
           Help
@@ -58,27 +58,27 @@ export default function ScoreHub() {
       </div>
 
       <div className="px-4 py-6 flex-1">
-      <p className="text-ep-muted text-sm mb-6">Tap your group below to start scoring.</p>
+      <p className="text-ch-muted text-sm mb-6">Tap your group below to start scoring.</p>
 
       {/* Active rounds / groups */}
       {loading ? (
-        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-ep-muted" /></div>
+        <div className="flex justify-center py-8"><Loader2 className="animate-spin text-ch-muted" /></div>
       ) : rounds.length === 0 ? (
-        <p className="text-ep-muted text-sm text-center py-8">No active rounds right now.</p>
+        <p className="text-ch-muted text-sm text-center py-8">No active rounds right now.</p>
       ) : (
         <div className="space-y-4">
           {rounds.map(t => (
             <div key={t.tournamentId}>
-              <h2 className="text-xs font-heading font-semibold text-ep-muted uppercase tracking-wide mb-2">{t.tournamentName}</h2>
+              <h2 className="text-xs font-heading font-semibold text-ch-muted uppercase tracking-wide mb-2">{t.tournamentName}</h2>
               {t.rounds.map(r => {
                 const scores = roundScores[r.roundId] ?? [];
                 return (
                   <div key={r.roundId} className="card p-3 mb-2">
-                    <div className="text-sm font-medium text-ep-green mb-0.5">{r.courseName}</div>
-                    <div className="text-xs text-ep-muted mb-2">
+                    <div className="text-sm font-medium text-ch-green mb-0.5">{r.courseName}</div>
+                    <div className="text-xs text-ch-muted mb-2">
                       {parseLocalDate(r.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                     </div>
-                    <div className="divide-y divide-ep-silver/20">
+                    <div className="divide-y divide-ch-silver/20">
                       {[...r.groups]
                         .sort((a, b) => Number(isMine(r.roundId, b)) - Number(isMine(r.roundId, a)))
                         .map(g => {
@@ -91,21 +91,21 @@ export default function ScoreHub() {
                             <div key={g.groupNumber} className="py-3">
                               <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
-                                  <span className="text-sm font-medium text-ep-green">Group {g.groupNumber}</span>
+                                  <span className="text-sm font-medium text-ch-green">Group {g.groupNumber}</span>
                                   {mine && <span className="badge badge-gold">Your group</span>}
-                                  {g.teeTime && <span className="text-xs text-ep-muted">{g.teeTime}</span>}
+                                  {g.teeTime && <span className="text-xs text-ch-muted">{g.teeTime}</span>}
                                 </div>
-                                <span className="flex items-center gap-1 text-xs text-ep-orange font-medium">
+                                <span className="flex items-center gap-1 text-xs text-ch-orange font-medium">
                                   <CheckCircle size={13} /> Confirmed
                                 </span>
                               </div>
                               <table className="w-full text-xs">
                                 <thead>
-                                  <tr className="text-ep-muted">
+                                  <tr className="text-ch-muted">
                                     <th className="text-left font-normal pb-1">Player</th>
                                     <th className="text-center font-normal pb-1 w-10">Out</th>
                                     <th className="text-center font-normal pb-1 w-10">In</th>
-                                    <th className="text-center font-semibold pb-1 w-10 text-ep-green/80">Tot</th>
+                                    <th className="text-center font-semibold pb-1 w-10 text-ch-green/80">Tot</th>
                                   </tr>
                                 </thead>
                                 <tbody>
@@ -113,11 +113,11 @@ export default function ScoreHub() {
                                     const front = s.holeScores.filter(h => h.hole <= 9).reduce((sum, h) => sum + h.strokes, 0);
                                     const back = s.holeScores.filter(h => h.hole >= 10).reduce((sum, h) => sum + h.strokes, 0);
                                     return (
-                                      <tr key={s.playerId} className="border-t border-ep-silver/10">
-                                        <td className="py-1.5 font-medium text-ep-green">{s.playerName}</td>
-                                        <td className="py-1.5 text-center text-ep-muted">{front || '—'}</td>
-                                        <td className="py-1.5 text-center text-ep-muted">{back || '—'}</td>
-                                        <td className="py-1.5 text-center font-bold text-ep-green">{s.grossTotal}</td>
+                                      <tr key={s.playerId} className="border-t border-ch-silver/10">
+                                        <td className="py-1.5 font-medium text-ch-green">{s.playerName}</td>
+                                        <td className="py-1.5 text-center text-ch-muted">{front || '—'}</td>
+                                        <td className="py-1.5 text-center text-ch-muted">{back || '—'}</td>
+                                        <td className="py-1.5 text-center font-bold text-ch-green">{s.grossTotal}</td>
                                       </tr>
                                     );
                                   })}
@@ -131,18 +131,18 @@ export default function ScoreHub() {
                           <button
                             key={g.groupNumber}
                             onClick={() => navigate(`/score/${r.roundId}/${g.groupNumber}`)}
-                            className={`w-full flex items-center justify-between min-h-[44px] py-2 text-left hover:bg-ep-cream/50 rounded ${mine ? 'bg-ep-sand/60 px-2' : ''}`}
+                            className={`w-full flex items-center justify-between min-h-[44px] py-2 text-left hover:bg-ch-cream/50 rounded ${mine ? 'bg-ch-sand/60 px-2' : ''}`}
                           >
                             <div>
-                              <span className="text-sm font-medium text-ep-green">Group {g.groupNumber}</span>
+                              <span className="text-sm font-medium text-ch-green">Group {g.groupNumber}</span>
                               {mine && <span className="badge badge-gold ml-2">Your group</span>}
-                              {g.teeTime && <span className="text-xs text-ep-muted ml-2">{g.teeTime}</span>}
-                              {g.startingHole && <span className="text-xs text-ep-muted ml-1">· Hole {g.startingHole}</span>}
+                              {g.teeTime && <span className="text-xs text-ch-muted ml-2">{g.teeTime}</span>}
+                              {g.startingHole && <span className="text-xs text-ch-muted ml-1">· Hole {g.startingHole}</span>}
                               {g.playerNames && g.playerNames.length > 0 && (
-                                <div className="text-xs text-ep-muted mt-0.5">{g.playerNames.join(', ')}</div>
+                                <div className="text-xs text-ch-muted mt-0.5">{g.playerNames.join(', ')}</div>
                               )}
                             </div>
-                            <span className="flex items-center text-xs font-medium text-ep-orange">
+                            <span className="flex items-center text-xs font-medium text-ch-orange">
                               Score <ChevronRight size={14} />
                             </span>
                           </button>
@@ -177,14 +177,14 @@ function ScorekeeperHelp({ onClose }: { onClose: () => void }) {
         <HelpStep n={2}>Tap <strong>Next</strong> to advance to the next hole — scores sync automatically.</HelpStep>
         <HelpStep n={3}>
           Use the <strong>hole dots</strong> at the top to jump to any hole:
-          <ul className="mt-1 ml-1 space-y-0.5 text-ep-muted">
-            <li>• <span className="text-ep-green font-medium">Bright green</span> — all players scored</li>
-            <li>• <span className="text-ep-green/60 font-medium">Dim green</span> — some players scored</li>
+          <ul className="mt-1 ml-1 space-y-0.5 text-ch-muted">
+            <li>• <span className="text-ch-green font-medium">Bright green</span> — all players scored</li>
+            <li>• <span className="text-ch-green/60 font-medium">Dim green</span> — some players scored</li>
             <li>• Dark — not started</li>
           </ul>
         </HelpStep>
         <HelpStep n={4}>
-          Score badges show relative to par: <span className="text-ep-orange font-medium">Eagle+</span>, <span className="text-ep-orange/70 font-medium">Birdie</span>, <span className="text-ep-green font-medium">Par</span>, or <span className="text-ep-muted">+N</span> over.
+          Score badges show relative to par: <span className="text-ch-orange font-medium">Eagle+</span>, <span className="text-ch-orange/70 font-medium">Birdie</span>, <span className="text-ch-green font-medium">Par</span>, or <span className="text-ch-muted">+N</span> over.
         </HelpStep>
       </HelpSection>
 

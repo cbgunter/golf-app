@@ -4,15 +4,15 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Electric Phactory brand palette
-        'ep-cream': '#F5F0E8',
-        'ep-green': '#004C54',
-        'ep-orange': '#D4691C',
-        'ep-deep': '#002B30',
-        'ep-silver': '#B8B5AF',
+        // CH Tournaments brand palette
+        'ch-cream': '#F5F0E8',
+        'ch-green': '#004C54',
+        'ch-orange': '#D4691C',
+        'ch-deep': '#002B30',
+        'ch-silver': '#B8B5AF',
         // Stadium Silver at text weight — secondary text on cream/sand (4.5:1+)
-        'ep-muted': '#6B675F',
-        'ep-sand': '#EDE6DA',
+        'ch-muted': '#6B675F',
+        'ch-sand': '#EDE6DA',
         // Legacy palette — retained for admin pages
         sage: {
           50:  '#f4f7f4',

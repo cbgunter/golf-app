@@ -38,7 +38,7 @@ export default function ShareCard({ tournamentId }: { tournamentId: string }) {
   const scoringUrl = `${PUBLIC_ORIGIN}/tournament/${tournamentId}/score`;
   return (
     <div className="card p-4 sm:p-5">
-      <h2 className="font-semibold text-ep-green mb-3 text-sm uppercase tracking-wide">Share</h2>
+      <h2 className="font-semibold text-ch-green mb-3 text-sm uppercase tracking-wide">Share</h2>
       <div className="flex flex-col sm:flex-row gap-4 sm:items-start">
         <div className="flex-1 min-w-0 space-y-3">
           <CopyRow label="Public leaderboard" url={leaderboardUrl} />
@@ -46,7 +46,7 @@ export default function ShareCard({ tournamentId }: { tournamentId: string }) {
         </div>
         <div className="shrink-0 flex flex-col items-center gap-1">
           <ShareQr value={scoringUrl} label="QR code for the scoring link" />
-          <span className="text-xs text-ep-muted">Scan to open scoring</span>
+          <span className="text-xs text-ch-muted">Scan to open scoring</span>
         </div>
       </div>
     </div>

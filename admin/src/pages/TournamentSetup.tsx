@@ -48,7 +48,7 @@ function ConfirmBanner({
   busy: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
   return (
-    <div role="alertdialog" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-ep-green">
+    <div role="alertdialog" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-ch-green">
       <p>{pending.message}</p>
       <div className="flex gap-2 mt-2">
         <button type="button" onClick={onConfirm} disabled={busy} className="btn-primary text-xs">
@@ -73,16 +73,16 @@ function AccordionSection({
         className="w-full flex items-center justify-between px-4 py-3.5 sm:px-5 text-left"
       >
         <div className="flex items-center gap-2">
-          <span className="font-semibold text-ep-green">{title}</span>
+          <span className="font-semibold text-ch-green">{title}</span>
           {badge !== undefined && (
-            <span className="text-xs bg-ep-sand text-ep-muted px-1.5 py-0.5 rounded-full">{badge}</span>
+            <span className="text-xs bg-ch-sand text-ch-muted px-1.5 py-0.5 rounded-full">{badge}</span>
           )}
         </div>
         {open
-          ? <ChevronUp size={16} className="text-ep-muted shrink-0" />
-          : <ChevronDown size={16} className="text-ep-muted shrink-0" />}
+          ? <ChevronUp size={16} className="text-ch-muted shrink-0" />
+          : <ChevronDown size={16} className="text-ch-muted shrink-0" />}
       </button>
-      {open && <div className="border-t border-ep-silver/20 px-4 py-4 sm:px-5 sm:py-5">{children}</div>}
+      {open && <div className="border-t border-ch-silver/20 px-4 py-4 sm:px-5 sm:py-5">{children}</div>}
     </div>
   );
 }
@@ -510,7 +510,7 @@ export default function AdminTournamentSetup() {
     }
   }
 
-  if (loading) return <div className="text-ep-muted text-sm p-4">Loading…</div>;
+  if (loading) return <div className="text-ch-muted text-sm p-4">Loading…</div>;
 
   const payoutPctRows = payoutRows.filter(r => r.payoutType === 'percentage');
   const payoutTotal = payoutPctRows.reduce((s, r) => s + Number(r.percentage || 0), 0);
@@ -544,7 +544,7 @@ export default function AdminTournamentSetup() {
                 { key: 'isGross', label: 'Gross Scores' },
                 { key: 'isNet', label: 'Net Scores' },
               ].map(({ key, label }) => (
-                <label key={key} className="flex items-center gap-2 text-sm text-ep-green/80 cursor-pointer">
+                <label key={key} className="flex items-center gap-2 text-sm text-ch-green/80 cursor-pointer">
                   <input type="checkbox" className="rounded accent-[#004C54]"
                     checked={form[key as keyof typeof form] as boolean}
                     onChange={e => setForm(f => ({ ...f, [key]: e.target.checked }))} />
@@ -555,13 +555,13 @@ export default function AdminTournamentSetup() {
           </div>
           <div className="sm:col-span-2">
             <label className="label">Overall Standings</label>
-            <p className="text-xs text-ep-muted mb-1">Each round's format (stroke play, Stableford, best ball) is chosen when you add the round.</p>
+            <p className="text-xs text-ch-muted mb-1">Each round's format (stroke play, Stableford, best ball) is chosen when you add the round.</p>
             <select className="input" value={form.standingsMode}
               onChange={e => setForm(f => ({ ...f, standingsMode: e.target.value as 'cumulative' | 'points' }))}>
               <option value="cumulative">Lowest total score across rounds</option>
               <option value="points">Cup points — earn points for your finish in each round</option>
             </select>
-            <p className="text-xs text-ep-muted mt-1">
+            <p className="text-xs text-ch-muted mt-1">
               {form.standingsMode === 'points'
                 ? 'Use this when rounds have different formats (stroke play, Stableford, best ball). Each round ranks players by its own format; ties split the points. Team rounds: both partners share their team\'s finish.'
                 : 'Adds up each player\'s net (or gross) score from every round.'}
@@ -579,7 +579,7 @@ export default function AdminTournamentSetup() {
             <label className="label">Side Contests</label>
             <div className="space-y-2 mt-1">
               <div className="flex items-center gap-4 flex-wrap">
-                <label className="flex items-center gap-2 text-sm text-ep-green/80 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-ch-green/80 cursor-pointer">
                   <input type="checkbox" className="rounded accent-[#004C54]"
                     checked={form.hasClosestToPin}
                     onChange={e => setForm(f => ({ ...f, hasClosestToPin: e.target.checked }))} />
@@ -587,20 +587,20 @@ export default function AdminTournamentSetup() {
                 </label>
                 {form.hasClosestToPin && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-ep-muted">Ante per player</span>
+                    <span className="text-xs text-ch-muted">Ante per player</span>
                     <div className="relative w-24">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ep-muted text-xs">$</span>
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ch-muted text-xs">$</span>
                       <input className="input pl-5" type="number" min="0" step="1" value={form.closestToPinFee}
                         onChange={e => setForm(f => ({ ...f, closestToPinFee: e.target.value }))} placeholder="0" />
                     </div>
                     {Number(form.closestToPinFee) > 0 && selectedPlayerIds.length > 0 && (
-                      <span className="text-xs text-ep-orange">${(Number(form.closestToPinFee) * selectedPlayerIds.length).toFixed(0)} prize</span>
+                      <span className="text-xs text-ch-orange">${(Number(form.closestToPinFee) * selectedPlayerIds.length).toFixed(0)} prize</span>
                     )}
                   </div>
                 )}
               </div>
               <div className="flex items-center gap-4 flex-wrap">
-                <label className="flex items-center gap-2 text-sm text-ep-green/80 cursor-pointer">
+                <label className="flex items-center gap-2 text-sm text-ch-green/80 cursor-pointer">
                   <input type="checkbox" className="rounded accent-[#004C54]"
                     checked={form.hasLongestDrive}
                     onChange={e => setForm(f => ({ ...f, hasLongestDrive: e.target.checked }))} />
@@ -608,14 +608,14 @@ export default function AdminTournamentSetup() {
                 </label>
                 {form.hasLongestDrive && (
                   <div className="flex items-center gap-1.5">
-                    <span className="text-xs text-ep-muted">Ante per player</span>
+                    <span className="text-xs text-ch-muted">Ante per player</span>
                     <div className="relative w-24">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ep-muted text-xs">$</span>
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ch-muted text-xs">$</span>
                       <input className="input pl-5" type="number" min="0" step="1" value={form.longestDriveFee}
                         onChange={e => setForm(f => ({ ...f, longestDriveFee: e.target.value }))} placeholder="0" />
                     </div>
                     {Number(form.longestDriveFee) > 0 && selectedPlayerIds.length > 0 && (
-                      <span className="text-xs text-ep-orange">${(Number(form.longestDriveFee) * selectedPlayerIds.length).toFixed(0)} prize</span>
+                      <span className="text-xs text-ch-orange">${(Number(form.longestDriveFee) * selectedPlayerIds.length).toFixed(0)} prize</span>
                     )}
                   </div>
                 )}
@@ -638,44 +638,44 @@ export default function AdminTournamentSetup() {
           </button>
         </div>
         {payoutRows.length === 0 ? (
-          <p className="text-sm text-ep-muted">No payouts configured.</p>
+          <p className="text-sm text-ch-muted">No payouts configured.</p>
         ) : (
           <div className="space-y-2">
             {payoutRows.map((row, i) => (
               <div key={i} className="flex items-center gap-2">
-                <span className="w-5 text-xs text-ep-muted text-center shrink-0">{row.place}</span>
+                <span className="w-5 text-xs text-ch-muted text-center shrink-0">{row.place}</span>
                 <input className="input flex-1 min-w-0" value={row.label} onChange={e => setPayoutRows(r => r.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
-                <div className="flex rounded-md border border-ep-silver/30 overflow-hidden shrink-0 text-xs">
+                <div className="flex rounded-md border border-ch-silver/30 overflow-hidden shrink-0 text-xs">
                   <button type="button"
-                    className={`px-2 py-1 ${row.payoutType === 'percentage' ? 'bg-ep-green text-ep-cream' : 'bg-ep-cream text-ep-muted hover:bg-ep-sand'}`}
+                    className={`px-2 py-1 ${row.payoutType === 'percentage' ? 'bg-ch-green text-ch-cream' : 'bg-ch-cream text-ch-muted hover:bg-ch-sand'}`}
                     onClick={() => setPayoutRows(r => r.map((x, j) => j === i ? { ...x, payoutType: 'percentage' } : x))}>%</button>
                   <button type="button"
-                    className={`px-2 py-1 ${row.payoutType === 'flat' ? 'bg-ep-green text-ep-cream' : 'bg-ep-cream text-ep-muted hover:bg-ep-sand'}`}
+                    className={`px-2 py-1 ${row.payoutType === 'flat' ? 'bg-ch-green text-ch-cream' : 'bg-ch-cream text-ch-muted hover:bg-ch-sand'}`}
                     onClick={() => setPayoutRows(r => r.map((x, j) => j === i ? { ...x, payoutType: 'flat' } : x))}>$</button>
                 </div>
                 {row.payoutType === 'flat' ? (
                   <div className="relative w-24 shrink-0">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ep-muted text-xs">$</span>
+                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ch-muted text-xs">$</span>
                     <input className="input pl-5 text-right" type="number" min="0" step="1" value={row.flatAmount} onChange={e => setPayoutRows(r => r.map((x, j) => j === i ? { ...x, flatAmount: e.target.value } : x))} placeholder="0" />
                   </div>
                 ) : (
                   <div className="relative w-24 shrink-0">
                     <input className="input pr-5 text-right" type="number" min="0" max="100" step="0.5" value={row.percentage} onChange={e => setPayoutRows(r => r.map((x, j) => j === i ? { ...x, percentage: e.target.value } : x))} placeholder="0" />
-                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ep-muted text-xs">%</span>
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ch-muted text-xs">%</span>
                   </div>
                 )}
                 {Number(form.entryFee) > 0 && selectedPlayerIds.length > 0 && (
-                  <span className="text-xs text-ep-orange w-14 text-right shrink-0">
+                  <span className="text-xs text-ch-orange w-14 text-right shrink-0">
                     {row.payoutType === 'flat'
                       ? `$${Number(row.flatAmount || 0).toFixed(0)}`
                       : `$${((Number(row.percentage || 0) / 100) * Number(form.entryFee) * selectedPlayerIds.length).toFixed(0)}`}
                   </span>
                 )}
-                <button type="button" onClick={() => setPayoutRows(r => r.filter((_, j) => j !== i))} className="text-ep-muted/80 hover:text-red-400 shrink-0"><X size={14} /></button>
+                <button type="button" onClick={() => setPayoutRows(r => r.filter((_, j) => j !== i))} className="text-ch-muted/80 hover:text-red-400 shrink-0"><X size={14} /></button>
               </div>
             ))}
             {payoutPctRows.length > 0 && (
-              <p className={`text-xs mt-1 ${Math.abs(payoutTotal - 100) > 0.01 ? 'text-red-400' : 'text-ep-orange'}`}>
+              <p className={`text-xs mt-1 ${Math.abs(payoutTotal - 100) > 0.01 ? 'text-red-400' : 'text-ch-orange'}`}>
                 % total: {payoutTotal}% {Math.abs(payoutTotal - 100) < 0.01 ? '✓' : '— must equal 100%'}
               </p>
             )}
@@ -699,8 +699,8 @@ export default function AdminTournamentSetup() {
       {showRoundForm && (
         <div className="card p-4 sm:p-5">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-ep-green">{editingRound ? 'Edit Round' : 'New Round'}</h3>
-            <button type="button" onClick={() => setShowRoundForm(false)} className="text-ep-muted hover:text-ep-green p-1"><X size={18} /></button>
+            <h3 className="font-semibold text-ch-green">{editingRound ? 'Edit Round' : 'New Round'}</h3>
+            <button type="button" onClick={() => setShowRoundForm(false)} className="text-ch-muted hover:text-ch-green p-1"><X size={18} /></button>
           </div>
           <form onSubmit={handleAddRound} className="space-y-4">
             <div>
@@ -718,12 +718,12 @@ export default function AdminTournamentSetup() {
                 </button>
               </div>
               {courseResults.length > 0 && (
-                <div className="mt-1.5 border border-ep-silver/30 rounded-lg divide-y divide-ep-silver/20 max-h-52 overflow-y-auto shadow-sm">
+                <div className="mt-1.5 border border-ch-silver/30 rounded-lg divide-y divide-ch-silver/20 max-h-52 overflow-y-auto shadow-sm">
                   {courseResults.slice(0, 15).map((c, i) => (
                     <button key={i} type="button" onClick={() => selectCourseResult(c)}
-                      className="w-full text-left px-3 py-2.5 hover:bg-ep-sand transition-colors">
-                      <div className="text-sm font-medium text-ep-green">{c.CourseName ?? c.FacilityName ?? c.club_name ?? c.course_name}</div>
-                      <div className="text-xs text-ep-muted">{[c.City ?? c.location?.city, c.State ?? c.location?.state].filter(Boolean).join(', ')}</div>
+                      className="w-full text-left px-3 py-2.5 hover:bg-ch-sand transition-colors">
+                      <div className="text-sm font-medium text-ch-green">{c.CourseName ?? c.FacilityName ?? c.club_name ?? c.course_name}</div>
+                      <div className="text-xs text-ch-muted">{[c.City ?? c.location?.city, c.State ?? c.location?.state].filter(Boolean).join(', ')}</div>
                     </button>
                   ))}
                 </div>
@@ -776,7 +776,7 @@ export default function AdminTournamentSetup() {
                     const options = roundForm.holes
                       .filter(h => h.par === 3 || roundForm.ctpHoles.includes(h.number))
                       .sort((a, b) => a.number - b.number);
-                    if (options.length === 0) return <p className="text-xs text-ep-muted">This course has no par 3s.</p>;
+                    if (options.length === 0) return <p className="text-xs text-ch-muted">This course has no par 3s.</p>;
                     return (
                       <div className="flex flex-wrap gap-2">
                         {options.map(h => {
@@ -790,12 +790,12 @@ export default function AdminTournamentSetup() {
                                 ctpHoles: on ? f.ctpHoles.filter(x => x !== h.number) : [...f.ctpHoles, h.number],
                               }))}
                               className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${on
-                                ? 'bg-ep-green border-ep-green text-ep-cream'
-                                : 'bg-ep-cream border-ep-silver/40 text-ep-green hover:border-ep-orange'}`}
+                                ? 'bg-ch-green border-ch-green text-ch-cream'
+                                : 'bg-ch-cream border-ch-silver/40 text-ch-green hover:border-ch-orange'}`}
                             >
                               <span className="font-semibold">Hole {h.number}</span>
-                              {h.yardage ? <span className={`ml-1.5 text-xs ${on ? 'text-ep-cream/80' : 'text-ep-muted'}`}>{h.yardage} yds</span> : null}
-                              {h.par !== 3 && <span className={`ml-1.5 text-xs ${on ? 'text-ep-cream/80' : 'text-ep-muted'}`}>par {h.par}</span>}
+                              {h.yardage ? <span className={`ml-1.5 text-xs ${on ? 'text-ch-cream/80' : 'text-ch-muted'}`}>{h.yardage} yds</span> : null}
+                              {h.par !== 3 && <span className={`ml-1.5 text-xs ${on ? 'text-ch-cream/80' : 'text-ch-muted'}`}>par {h.par}</span>}
                             </button>
                           );
                         })}
@@ -840,19 +840,19 @@ export default function AdminTournamentSetup() {
                     onChange={e => setRoundForm(f => ({ ...f, pointsMultiplier: e.target.value }))} />
                 </div>
               )}
-              <p className="col-span-2 text-xs text-ep-muted -mt-1">
+              <p className="col-span-2 text-xs text-ch-muted -mt-1">
                 {ROUND_FORMAT_DESCRIPTIONS[roundForm.format]}
                 {roundForm.format === 'best_ball' && ' Set teams from the round\'s Pairings panel.'}
               </p>
             </div>
 
             <div className="col-span-2">
-              <label className="flex items-center gap-2 text-sm text-ep-green/80 cursor-pointer">
+              <label className="flex items-center gap-2 text-sm text-ch-green/80 cursor-pointer">
                 <input type="checkbox" className="rounded accent-[#004C54]"
                   checked={roundForm.isPracticeRound}
                   onChange={e => setRoundForm(f => ({ ...f, isPracticeRound: e.target.checked }))} />
                 Practice Round
-                <span className="text-xs text-ep-muted">(counts toward handicap, excluded from standings)</span>
+                <span className="text-xs text-ch-muted">(counts toward handicap, excluded from standings)</span>
               </label>
             </div>
 
@@ -865,22 +865,22 @@ export default function AdminTournamentSetup() {
       )}
 
       {rounds.length === 0 ? (
-        <div className="card p-8 text-center text-ep-muted text-sm">No rounds yet.</div>
+        <div className="card p-8 text-center text-ch-muted text-sm">No rounds yet.</div>
       ) : (
-        <div className="card divide-y divide-ep-silver/20">
+        <div className="card divide-y divide-ch-silver/20">
           {rounds.map(r => {
             const isExpanded = expandedRoundId === r.id;
             return (
               <div key={r.id}>
-                <div className="flex items-center justify-between px-4 py-3.5 hover:bg-ep-sand/50 transition-colors group">
+                <div className="flex items-center justify-between px-4 py-3.5 hover:bg-ch-sand/50 transition-colors group">
                   <Link to={`/rounds/${r.id}/scoring`} className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-0.5">
                       <StatusBadge status={r.status} />
-                      <span className="text-xs text-ep-muted">{r.tee}</span>
+                      <span className="text-xs text-ch-muted">{r.tee}</span>
                       {r.isPracticeRound && (
-                        <span className="text-xs bg-ep-sand text-ep-green font-medium px-1.5 py-0.5 rounded">Practice</span>
+                        <span className="text-xs bg-ch-sand text-ch-green font-medium px-1.5 py-0.5 rounded">Practice</span>
                       )}
-                      <span className="text-xs bg-ep-green/10 text-ep-green font-medium px-1.5 py-0.5 rounded">
+                      <span className="text-xs bg-ch-green/10 text-ch-green font-medium px-1.5 py-0.5 rounded">
                         {ROUND_FORMAT_LABELS[r.format ?? 'stroke_play']}
                         {r.pointsMultiplier && r.pointsMultiplier !== 1 ? ` · ${r.pointsMultiplier}× pts` : ''}
                       </span>
@@ -888,13 +888,13 @@ export default function AdminTournamentSetup() {
                         <span className="text-xs text-red-500 font-medium">Teams not set</span>
                       )}
                       {r.teeTimeGroups && r.teeTimeGroups.length > 0 && (
-                        <span className="flex items-center gap-0.5 text-xs text-ep-orange font-medium">
+                        <span className="flex items-center gap-0.5 text-xs text-ch-orange font-medium">
                           <Users size={11} /> {r.teeTimeGroups.length} pairing{r.teeTimeGroups.length !== 1 ? 's' : ''}
                         </span>
                       )}
                     </div>
-                    <div className="font-medium text-ep-green group-hover:text-ep-orange transition-colors">{r.courseName}</div>
-                    <div className="text-xs text-ep-muted mt-0.5">
+                    <div className="font-medium text-ch-green group-hover:text-ch-orange transition-colors">{r.courseName}</div>
+                    <div className="text-xs text-ch-muted mt-0.5">
                       {parseLocalDate(r.date).toLocaleDateString()} · Par {r.par} · {r.courseRating}/{r.slopeRating}
                     </div>
                   </Link>
@@ -903,8 +903,8 @@ export default function AdminTournamentSetup() {
                       onClick={() => handleExpandRound(r)}
                       className={`flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-colors ${
                         isExpanded
-                          ? 'bg-ep-green/10 text-ep-green'
-                          : 'text-ep-muted hover:text-ep-orange hover:bg-ep-sand/50'
+                          ? 'bg-ch-green/10 text-ch-green'
+                          : 'text-ch-muted hover:text-ch-orange hover:bg-ch-sand/50'
                       }`}
                       title="Manage tee time pairings"
                     >
@@ -932,7 +932,7 @@ export default function AdminTournamentSetup() {
                         });
                         setShowRoundForm(true);
                       }}
-                      className="p-1.5 text-ep-muted hover:text-ep-orange transition-colors rounded"
+                      className="p-1.5 text-ch-muted hover:text-ch-orange transition-colors rounded"
                       title="Edit round"
                     >
                       <Pencil size={15} />
@@ -946,12 +946,12 @@ export default function AdminTournamentSetup() {
                           toast.success('Round deleted');
                         } catch (e: any) { toast.error(e.message); }
                       })}
-                      className="p-1.5 text-ep-muted/80 hover:text-red-400 transition-colors rounded"
+                      className="p-1.5 text-ch-muted/80 hover:text-red-400 transition-colors rounded"
                       title="Delete round"
                     >
                       <Trash2 size={15} />
                     </button>
-                    <ChevronRight size={15} className="text-ep-muted/80" />
+                    <ChevronRight size={15} className="text-ch-muted/80" />
                   </div>
                 </div>
 
@@ -963,9 +963,9 @@ export default function AdminTournamentSetup() {
 
                 {/* Tee time groups accordion */}
                 {isExpanded && (
-                  <div className="border-t border-ep-silver/20 bg-ep-sand/20 px-4 py-4 space-y-4">
+                  <div className="border-t border-ch-silver/20 bg-ch-sand/20 px-4 py-4 space-y-4">
                     {r.format === 'best_ball' && tournament && (
-                      <div className="pb-4 border-b border-ep-silver/20">
+                      <div className="pb-4 border-b border-ch-silver/20">
                         <TeamsEditor
                           key={r.id}
                           round={r}
@@ -999,7 +999,7 @@ export default function AdminTournamentSetup() {
       {/* Header */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <Link to="/tournaments" className="text-xs text-ep-muted hover:text-ep-green">← Tournaments</Link>
+          <Link to="/tournaments" className="text-xs text-ch-muted hover:text-ch-green">← Tournaments</Link>
           <h1 className="page-header mt-1">{creating ? 'New Tournament' : tournament?.name}</h1>
           {tournament && <div className="mt-1"><StatusBadge status={tournament.status} /></div>}
         </div>
@@ -1047,15 +1047,15 @@ export default function AdminTournamentSetup() {
             <div className={`rounded-xl border p-4 sm:p-5 flex items-start sm:items-center justify-between gap-4 ${
               eventState.urgent
                 ? 'border-amber-300 bg-amber-50'
-                : 'border-ep-silver/30 bg-ep-cream'
+                : 'border-ch-silver/30 bg-ch-cream'
             }`}>
               <div className="flex-1 min-w-0">
                 <div className={`text-xs font-semibold uppercase tracking-widest mb-1 ${
-                  eventState.urgent ? 'text-amber-600' : 'text-ep-muted'
+                  eventState.urgent ? 'text-amber-600' : 'text-ch-muted'
                 }`}>
                   {eventState.label}
                 </div>
-                <p className="text-sm text-ep-green/80">{eventState.description}</p>
+                <p className="text-sm text-ch-green/80">{eventState.description}</p>
               </div>
               {eventState.ctaTarget && (
                 <button
@@ -1078,7 +1078,7 @@ export default function AdminTournamentSetup() {
           {drafts.some(d => d.status === 'submitted' || d.status === 'confirmed') && (
             <div ref={confirmPanelRef} className="card p-5">
               <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-                <h2 className="font-semibold text-ep-green text-sm uppercase tracking-wide">Scorecard Submissions</h2>
+                <h2 className="font-semibold text-ch-green text-sm uppercase tracking-wide">Scorecard Submissions</h2>
                 {drafts.some(d => d.status === 'submitted') && (
                   <button type="button" onClick={handleConfirmAll} disabled={confirmAllRunning || !!confirmingGroup} className="btn-primary text-xs">
                     {confirmAllRunning ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
@@ -1087,7 +1087,7 @@ export default function AdminTournamentSetup() {
                 )}
               </div>
               {confirmAllResult && (
-                <div role="status" className="mb-3 rounded-lg border border-ep-silver/30 bg-ep-sand/50 p-3 text-sm text-ep-green space-y-1">
+                <div role="status" className="mb-3 rounded-lg border border-ch-silver/30 bg-ch-sand/50 p-3 text-sm text-ch-green space-y-1">
                   <p>
                     Confirmed {confirmAllResult.ok} pairing{confirmAllResult.ok !== 1 ? 's' : ''}
                     {confirmAllResult.skipped > 0 && `; ${confirmAllResult.skipped} flagged pairing${confirmAllResult.skipped !== 1 ? 's were' : ' was'} skipped — open and confirm individually`}
@@ -1112,24 +1112,24 @@ export default function AdminTournamentSetup() {
                   const flagReasons = isSubmitted ? draftFlagReasons(draft) : [];
 
                   return (
-                    <div key={draftKey} className={`border rounded-lg ${isSubmitted ? 'border-ep-green/20 bg-ep-green/5' : 'border-ep-silver/30'}`}>
+                    <div key={draftKey} className={`border rounded-lg ${isSubmitted ? 'border-ch-green/20 bg-ch-green/5' : 'border-ch-silver/30'}`}>
                       <button
                         type="button"
                         onClick={() => setExpandedDraft(isExpanded ? null : draftKey)}
                         className="w-full flex items-center justify-between px-4 py-3 text-left"
                       >
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-medium text-ep-green">Pairing {draft.groupNumber}</span>
+                          <span className="font-medium text-ch-green">Pairing {draft.groupNumber}</span>
                           {rounds.length > 1 && round && (
-                            <span className="text-xs text-ep-muted">{round.courseName}</span>
+                            <span className="text-xs text-ch-muted">{round.courseName}</span>
                           )}
-                          {group?.teeTime && <span className="text-xs text-ep-muted">{group.teeTime}</span>}
+                          {group?.teeTime && <span className="text-xs text-ch-muted">{group.teeTime}</span>}
                           {isConfirmed ? (
-                            <span className="text-xs bg-ep-green/10 text-ep-green px-2 py-0.5 rounded-full">Confirmed</span>
+                            <span className="text-xs bg-ch-green/10 text-ch-green px-2 py-0.5 rounded-full">Confirmed</span>
                           ) : isSubmitted ? (
                             <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Submitted — awaiting review</span>
                           ) : (
-                            <span className="text-xs bg-ep-sand text-ep-muted px-2 py-0.5 rounded-full">In progress</span>
+                            <span className="text-xs bg-ch-sand text-ch-muted px-2 py-0.5 rounded-full">In progress</span>
                           )}
                           {flagReasons.length > 0 && (
                             <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">
@@ -1138,12 +1138,12 @@ export default function AdminTournamentSetup() {
                           )}
                         </div>
                         {isExpanded
-                          ? <ChevronUp size={15} className="text-ep-muted shrink-0" />
-                          : <ChevronDown size={15} className="text-ep-muted shrink-0" />}
+                          ? <ChevronUp size={15} className="text-ch-muted shrink-0" />
+                          : <ChevronDown size={15} className="text-ch-muted shrink-0" />}
                       </button>
 
                       {isExpanded && (
-                        <div className="px-4 pb-4 border-t border-ep-silver/20">
+                        <div className="px-4 pb-4 border-t border-ch-silver/20">
                           {flagReasons.length > 0 && (
                             <ul className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 list-disc list-inside">
                               {flagReasons.map((r, i) => <li key={i}>{r}</li>)}
@@ -1152,17 +1152,17 @@ export default function AdminTournamentSetup() {
                           <div className="overflow-x-auto mt-3">
                             <table className="w-full text-xs">
                               <thead>
-                                <tr className="bg-ep-sand/50">
-                                  <th className="text-left px-2 py-1.5 font-medium text-ep-green/80">Player</th>
+                                <tr className="bg-ch-sand/50">
+                                  <th className="text-left px-2 py-1.5 font-medium text-ch-green/80">Player</th>
                                   {allHoleNums.slice(0, 9).map(n => (
-                                    <th key={n} className="px-1 py-1.5 text-center text-ep-muted font-normal w-6">{n}</th>
+                                    <th key={n} className="px-1 py-1.5 text-center text-ch-muted font-normal w-6">{n}</th>
                                   ))}
-                                  <th className="px-2 py-1.5 text-center font-medium text-ep-green/80 bg-ep-sand">Out</th>
+                                  <th className="px-2 py-1.5 text-center font-medium text-ch-green/80 bg-ch-sand">Out</th>
                                   {allHoleNums.slice(9).map(n => (
-                                    <th key={n} className="px-1 py-1.5 text-center text-ep-muted font-normal w-6">{n}</th>
+                                    <th key={n} className="px-1 py-1.5 text-center text-ch-muted font-normal w-6">{n}</th>
                                   ))}
-                                  <th className="px-2 py-1.5 text-center font-medium text-ep-green/80 bg-ep-sand">In</th>
-                                  <th className="px-2 py-1.5 text-center font-medium text-ep-green bg-ep-sand/70">Tot</th>
+                                  <th className="px-2 py-1.5 text-center font-medium text-ch-green/80 bg-ch-sand">In</th>
+                                  <th className="px-2 py-1.5 text-center font-medium text-ch-green bg-ch-sand/70">Tot</th>
                                 </tr>
                               </thead>
                               <tbody>
@@ -1171,8 +1171,8 @@ export default function AdminTournamentSetup() {
                                   const back = allHoleNums.slice(9).reduce((sum, n) => sum + (draft.holes[player.id]?.[String(n)] ?? 0), 0);
                                   const total = front + back;
                                   return (
-                                    <tr key={player.id} className="border-t border-ep-silver/20">
-                                      <td className="px-2 py-2 font-medium text-ep-green whitespace-nowrap">{player.name}</td>
+                                    <tr key={player.id} className="border-t border-ch-silver/20">
+                                      <td className="px-2 py-2 font-medium text-ch-green whitespace-nowrap">{player.name}</td>
                                       {allHoleNums.slice(0, 9).map(n => {
                                         const s = draft.holes[player.id]?.[String(n)];
                                         const hInfo = round?.holes?.find(h => h.number === n);
@@ -1180,7 +1180,7 @@ export default function AdminTournamentSetup() {
                                         return (
                                           <td key={n} className="px-1 py-2 text-center">
                                             <span className={`inline-block w-5 h-5 rounded text-center leading-5 ${
-                                              s == null ? 'text-ep-muted/80' :
+                                              s == null ? 'text-ch-muted/80' :
                                               diff != null && diff <= -2 ? 'bg-yellow-200 font-bold' :
                                               diff === -1 ? 'bg-red-200' :
                                               diff === 0 ? 'bg-green-100' : ''
@@ -1188,7 +1188,7 @@ export default function AdminTournamentSetup() {
                                           </td>
                                         );
                                       })}
-                                      <td className="px-2 py-2 text-center font-semibold text-ep-green bg-ep-sand">{front || '–'}</td>
+                                      <td className="px-2 py-2 text-center font-semibold text-ch-green bg-ch-sand">{front || '–'}</td>
                                       {allHoleNums.slice(9).map(n => {
                                         const s = draft.holes[player.id]?.[String(n)];
                                         const hInfo = round?.holes?.find(h => h.number === n);
@@ -1196,7 +1196,7 @@ export default function AdminTournamentSetup() {
                                         return (
                                           <td key={n} className="px-1 py-2 text-center">
                                             <span className={`inline-block w-5 h-5 rounded text-center leading-5 ${
-                                              s == null ? 'text-ep-muted/80' :
+                                              s == null ? 'text-ch-muted/80' :
                                               diff != null && diff <= -2 ? 'bg-yellow-200 font-bold' :
                                               diff === -1 ? 'bg-red-200' :
                                               diff === 0 ? 'bg-green-100' : ''
@@ -1204,8 +1204,8 @@ export default function AdminTournamentSetup() {
                                           </td>
                                         );
                                       })}
-                                      <td className="px-2 py-2 text-center font-semibold text-ep-green bg-ep-sand">{back || '–'}</td>
-                                      <td className="px-2 py-2 text-center font-bold text-ep-green bg-ep-sand/70">{total || '–'}</td>
+                                      <td className="px-2 py-2 text-center font-semibold text-ch-green bg-ch-sand">{back || '–'}</td>
+                                      <td className="px-2 py-2 text-center font-bold text-ch-green bg-ch-sand/70">{total || '–'}</td>
                                     </tr>
                                   );
                                 })}
@@ -1224,7 +1224,7 @@ export default function AdminTournamentSetup() {
                             </button>
                           )}
                           {isConfirmed && (
-                            <p className="text-xs text-ep-orange mt-2">Scores have been confirmed and finalized.</p>
+                            <p className="text-xs text-ch-orange mt-2">Scores have been confirmed and finalized.</p>
                           )}
                         </div>
                       )}
@@ -1270,7 +1270,7 @@ export default function AdminTournamentSetup() {
                         setTournament(t);
                       } catch (err: any) { toast.error(err.message); }
                     }}
-                    className={`text-xs px-1.5 py-0.5 rounded font-medium shrink-0 ${isWD ? 'bg-ep-sand text-ep-green hover:bg-ep-sand/70' : 'bg-ep-silver/20 text-ep-muted hover:bg-red-100 hover:text-red-600'}`}
+                    className={`text-xs px-1.5 py-0.5 rounded font-medium shrink-0 ${isWD ? 'bg-ch-sand text-ch-green hover:bg-ch-sand/70' : 'bg-ch-silver/20 text-ch-muted hover:bg-red-100 hover:text-red-600'}`}
                     title={isWD ? 'Remove WD' : 'Mark as withdrawn'}
                   >
                     {isWD ? 'WD ✕' : 'WD'}
