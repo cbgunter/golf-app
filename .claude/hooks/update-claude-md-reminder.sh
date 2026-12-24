@@ -6,5 +6,5 @@ INPUT=$(cat)
 
 # Only fire on git commit calls (skip the auto CLAUDE.md update commits)
 if echo "$INPUT" | grep -q "git commit" && ! echo "$INPUT" | grep -q "skip claude-md"; then
-  echo "A git commit was just made. Please run 'git diff HEAD~1 HEAD' to review what changed, then update CLAUDE.md if any changes affect documented architecture, routes, features, or behaviors. Use [skip claude-md] in the commit message if the CLAUDE.md commit itself triggers this."
+  echo "A git commit was just made. Please run 'git diff HEAD~1 HEAD' to review what changed, then update docs/ARCHITECTURE.md if any changes affect documented architecture, routes, features, or behaviors (and AGENTS.md if policy, commands, or conventions changed). Use [skip claude-md] in the commit message if the CLAUDE.md commit itself triggers this."
 fi
