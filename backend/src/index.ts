@@ -8,7 +8,7 @@ import { listRoundsForTournament, getRound, createRound, updateRound, completeRo
 import { listScoresForRound, getScore, submitScore, updateScore } from './handlers/scores';
 import { searchGolfers, refreshPlayerFromGhin } from './handlers/ghin';
 import { listCourses, getCourse, searchCourses, getCourseFromApi, saveCourse } from './handlers/courses';
-import { getActiveRoundsForScoring, getGroupForScoring, saveDraftHole, submitDraft, getDraftsForRound, confirmDraft } from './handlers/scoring';
+import { getActiveRoundsForScoring, getGroupForScoring, saveDraftHole, submitDraft, getDraftsForRound, confirmDraft, getProvisionalScores } from './handlers/scoring';
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const method = event.requestContext.http.method;
@@ -65,6 +65,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     if (segments[0] === 'rounds') {
       // specific sub-routes first, catch-all GET last
       if (method === 'GET' && segments[1] && segments[2] === 'scores') return listScoresForRound(segments[1]);
+      if (method === 'GET' && segments[1] && segments[2] === 'provisional') return getProvisionalScores(segments[1]);
       if (method === 'GET' && segments[1] && segments[2] === 'drafts') return adminOnly(() => getDraftsForRound(segments[1]));
       if (method === 'GET' && segments[1] && !segments[2]) return getRound(segments[1]);
       if (method === 'PUT' && segments[1]) return adminOnly(() => updateRound(segments[1], body));

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { scoringApi, roundsApi, ActiveRoundsForScoring, Score } from '@shared/client';
 import { Loader2, HelpCircle, ChevronLeft, ChevronRight, CheckCircle } from 'lucide-react';
 import { parseLocalDate } from '@shared/dates';
+import { getMe, getLastGroup } from '../components/ScoreStrokes';
 import HelpModal, { HelpSection, HelpStep, HelpTip } from '../components/HelpModal';
 
 export default function ScoreHub() {
@@ -12,6 +13,8 @@ export default function ScoreHub() {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const [showHelp, setShowHelp] = useState(false);
+  const me = getMe();
+  const last = getLastGroup();
 
   useEffect(() => {
     scoringApi.activeRounds(tournamentId)
@@ -29,20 +32,25 @@ export default function ScoreHub() {
       .finally(() => setLoading(false));
   }, [tournamentId]);
 
+  // "Your group": contains the chosen player (golf_me), else the last group scored
+  const isMine = (roundId: string, g: { groupNumber: number; playerIds: string[] }) =>
+    (!!me && g.playerIds.includes(me)) ||
+    (!me && !!last && last.roundId === roundId && last.groupNumber === g.groupNumber);
+
   return (
     <div className="max-w-lg mx-auto min-h-screen flex flex-col">
       {showHelp && <ScorekeeperHelp onClose={() => setShowHelp(false)} />}
 
       {/* Sticky header */}
       <div className="bg-ep-green text-ep-cream px-4 py-3 flex items-center justify-between sticky top-0 z-10">
-        <Link to="/" className="flex items-center gap-1 text-ep-cream/70 hover:text-ep-cream transition-colors">
+        <Link to="/" className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-ep-cream/70 hover:text-ep-cream transition-colors">
           <ChevronLeft size={18} />
           <span className="text-sm">Home</span>
         </Link>
         <span className="font-heading font-semibold text-base">Score Entry</span>
         <button
           onClick={() => setShowHelp(true)}
-          className="flex items-center gap-1 text-xs text-ep-cream/70 hover:text-ep-cream transition-colors"
+          className="flex items-center gap-1 min-h-[44px] min-w-[44px] text-xs text-ep-cream/70 hover:text-ep-cream transition-colors"
         >
           <HelpCircle size={15} />
           Help
@@ -71,7 +79,10 @@ export default function ScoreHub() {
                       {parseLocalDate(r.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
                     </div>
                     <div className="divide-y divide-ep-silver/20">
-                      {r.groups.map(g => {
+                      {[...r.groups]
+                        .sort((a, b) => Number(isMine(r.roundId, b)) - Number(isMine(r.roundId, a)))
+                        .map(g => {
+                        const mine = isMine(r.roundId, g);
                         const groupScores = scores.filter(s => g.playerIds.includes(s.playerId));
                         const allConfirmed = g.playerIds.length > 0 && groupScores.length === g.playerIds.length;
 
@@ -81,6 +92,7 @@ export default function ScoreHub() {
                               <div className="flex items-center justify-between mb-2">
                                 <div className="flex items-center gap-2">
                                   <span className="text-sm font-medium text-ep-green">Group {g.groupNumber}</span>
+                                  {mine && <span className="badge badge-gold">Your group</span>}
                                   {g.teeTime && <span className="text-xs text-ep-muted">{g.teeTime}</span>}
                                 </div>
                                 <span className="flex items-center gap-1 text-xs text-ep-orange font-medium">
@@ -119,12 +131,16 @@ export default function ScoreHub() {
                           <button
                             key={g.groupNumber}
                             onClick={() => navigate(`/score/${r.roundId}/${g.groupNumber}`)}
-                            className="w-full flex items-center justify-between py-2 text-left hover:bg-ep-cream/50 rounded"
+                            className={`w-full flex items-center justify-between min-h-[44px] py-2 text-left hover:bg-ep-cream/50 rounded ${mine ? 'bg-ep-sand/60 px-2' : ''}`}
                           >
                             <div>
                               <span className="text-sm font-medium text-ep-green">Group {g.groupNumber}</span>
+                              {mine && <span className="badge badge-gold ml-2">Your group</span>}
                               {g.teeTime && <span className="text-xs text-ep-muted ml-2">{g.teeTime}</span>}
                               {g.startingHole && <span className="text-xs text-ep-muted ml-1">· Hole {g.startingHole}</span>}
+                              {g.playerNames && g.playerNames.length > 0 && (
+                                <div className="text-xs text-ep-muted mt-0.5">{g.playerNames.join(', ')}</div>
+                              )}
                             </div>
                             <span className="flex items-center text-xs font-medium text-ep-orange">
                               Score <ChevronRight size={14} />
@@ -157,7 +173,7 @@ function ScorekeeperHelp({ onClose }: { onClose: () => void }) {
       </HelpSection>
 
       <HelpSection title="Entering Scores">
-        <HelpStep n={1}>Type each player's stroke count into their box for the current hole.</HelpStep>
+        <HelpStep n={1}>Tap a quick score (Par, Birdie, Bogey…) or use the <strong>−</strong> / <strong>+</strong> buttons for each player on the current hole. The first tap starts at par.</HelpStep>
         <HelpStep n={2}>Tap <strong>Next</strong> to advance to the next hole — scores sync automatically.</HelpStep>
         <HelpStep n={3}>
           Use the <strong>hole dots</strong> at the top to jump to any hole:

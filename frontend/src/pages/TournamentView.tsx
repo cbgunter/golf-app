@@ -1,9 +1,10 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { tournamentsApi, playersApi, Tournament, Round, Score, Player } from '@shared/client';
-import { roundsApi } from '@shared/client';
+import { tournamentsApi, playersApi, roundsApi, provisionalApi, Tournament, Round, Score, Player, ProvisionalScore } from '@shared/client';
 import StatusBadge from '../components/StatusBadge';
 import { Trophy, MapPin, Calendar, ChevronDown, ChevronUp, X, HelpCircle } from 'lucide-react';
+import LiveLeaderboard from '../components/LiveLeaderboard';
+import { buildLeaderboard, mergeScores, thruLabel } from '../components/leaderboardModel';
 import { parseLocalDate } from '@shared/dates';
 import CupStandingsCard from '../components/CupStandingsCard';
 import { computeCupStandings, computeRoundResult, stablefordTotal, ROUND_FORMAT_LABELS, ROUND_FORMAT_DESCRIPTIONS, formatPoints, ctpContests } from '@shared/formats';
@@ -12,19 +13,54 @@ export default function TournamentView() {
   const { id } = useParams<{ id: string }>();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [rounds, setRounds] = useState<Round[]>([]);
-  const [scoresByRound, setScoresByRound] = useState<Record<string, Score[]>>({});
+  const [confirmedByRound, setConfirmedByRound] = useState<Record<string, Score[]>>({});
+  const [provisionalByRound, setProvisionalByRound] = useState<Record<string, ProvisionalScore[]>>({});
   const [players, setPlayers] = useState<Player[]>([]);
   const [expandedRound, setExpandedRound] = useState<string | null>(null);
   const [showInfo, setShowInfo] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<number | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [prizeOpen, setPrizeOpen] = useState<boolean | null>(null); // null = automatic (collapsed once scores exist)
+  const [meId, setMeIdState] = useState<string | null>(() => localStorage.getItem('golf_me'));
+  const [followed, setFollowed] = useState<Set<string>>(() => {
+    try { return new Set<string>(JSON.parse(localStorage.getItem('golf_follow') ?? '[]')); } catch { return new Set<string>(); }
+  });
   const roundRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const roundIdsRef = useRef<string[]>([]);
+  const roundsRef = useRef<Round[]>([]);
 
-  async function refreshScores(roundIds: string[]) {
-    const scoreMap: Record<string, Score[]> = {};
-    await Promise.all(roundIds.map(async rid => { scoreMap[rid] = await roundsApi.scores(rid); }));
-    setScoresByRound(scoreMap);
-  }
+  const setMeId = useCallback((pid: string | null) => {
+    setMeIdState(pid);
+    if (pid) localStorage.setItem('golf_me', pid); else localStorage.removeItem('golf_me');
+  }, []);
+  const toggleFollow = useCallback((pid: string) => {
+    setFollowed(prev => {
+      const next = new Set(prev);
+      if (next.has(pid)) next.delete(pid); else next.add(pid);
+      localStorage.setItem('golf_follow', JSON.stringify([...next]));
+      return next;
+    });
+  }, []);
+
+  // Confirmed scores for every round; provisional (draft/submitted) scores for rounds not yet completed.
+  const refreshScores = useCallback(async (rs: Round[]) => {
+    setRefreshing(true);
+    try {
+      const confirmed: Record<string, Score[]> = {};
+      const provisional: Record<string, ProvisionalScore[]> = {};
+      await Promise.all(rs.map(async r => {
+        confirmed[r.id] = await roundsApi.scores(r.id);
+        if (r.status !== 'completed') {
+          try { provisional[r.id] = await provisionalApi.forRound(r.id); } catch { provisional[r.id] = []; }
+        }
+      }));
+      setConfirmedByRound(confirmed);
+      setProvisionalByRound(provisional);
+      setLastUpdated(Date.now());
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -36,7 +72,7 @@ export default function TournamentView() {
       setTournament(t);
       setRounds(rs);
       setPlayers(ps);
-      roundIdsRef.current = rs.map(r => r.id);
+      roundsRef.current = rs;
       // Auto-expand in-progress round
       const active = rs.find(r => r.status === 'in_progress');
       if (active) {
@@ -44,18 +80,56 @@ export default function TournamentView() {
         // Scroll to it after render
         setTimeout(() => roundRefs.current[active.id]?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
       }
-      await refreshScores(rs.map(r => r.id));
+      await refreshScores(rs);
     }).finally(() => setLoading(false));
-  }, [id]);
+  }, [id, refreshScores]);
 
-  // Poll every 30s for active tournaments
+  // Poll every 30s; pause while the tab is hidden and catch up when it becomes visible again.
   useEffect(() => {
     if (!id) return;
-    const interval = setInterval(() => {
-      if (roundIdsRef.current.length > 0) refreshScores(roundIdsRef.current);
-    }, 30_000);
-    return () => clearInterval(interval);
-  }, [id]);
+    let interval: ReturnType<typeof setInterval> | null = null;
+    const tick = () => { if (roundsRef.current.length > 0) refreshScores(roundsRef.current); };
+    const start = () => { if (!interval) interval = setInterval(tick, 30_000); };
+    const stop = () => { if (interval) { clearInterval(interval); interval = null; } };
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else { tick(); start(); }
+    };
+    if (!document.hidden) start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { stop(); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [id, refreshScores]);
+
+  const withdrawnIds = useMemo(() => new Set(tournament?.withdrawnPlayerIds ?? []), [tournament]);
+  const merged = useMemo(() => mergeScores(confirmedByRound, provisionalByRound), [confirmedByRound, provisionalByRound]);
+  const scoresByRound = merged.scoresByRound;
+  const nameMap = useMemo(() => new Map(players.map(p => [p.id, p.name])), [players]);
+  const standingsRounds = useMemo(() => rounds.filter(r => !r.isPracticeRound), [rounds]);
+  const scoredRoundsList = useMemo(
+    () => standingsRounds
+      .filter(r => (scoresByRound[r.id] ?? []).some(s => !withdrawnIds.has(s.playerId)))
+      .sort((a, b) => a.date.localeCompare(b.date)),
+    [standingsRounds, scoresByRound, withdrawnIds],
+  );
+  const lastScoredRound = scoredRoundsList[scoredRoundsList.length - 1];
+  const useNet = !!tournament?.isNet;
+  const leaderModel = useMemo(
+    () => buildLeaderboard(standingsRounds, merged, { useNet, excludePlayerIds: withdrawnIds, names: nameMap }),
+    [standingsRounds, merged, useNet, withdrawnIds, nameMap],
+  );
+  // Rank movement: standings without the most recent scored round vs with it
+  const prevRankMap = useMemo(() => {
+    const m = new Map<string, number>();
+    if (lastScoredRound && scoredRoundsList.length > 1) {
+      buildLeaderboard(standingsRounds.filter(r => r.id !== lastScoredRound.id), merged, { useNet, excludePlayerIds: withdrawnIds, names: nameMap })
+        .rows.forEach(r => m.set(r.playerId, r.rank));
+    }
+    return m;
+  }, [standingsRounds, merged, lastScoredRound, scoredRoundsList.length, useNet, withdrawnIds, nameMap]);
+  const unconfirmedPlayerIds = useMemo(
+    () => new Set([...merged.unconfirmed].map(k => k.split(':')[1])),
+    [merged],
+  );
 
   if (loading) return <div className="max-w-4xl mx-auto px-4 py-8 text-ep-muted">Loading...</div>;
   if (!tournament) return <div className="max-w-4xl mx-auto px-4 py-8 text-red-500">Tournament not found.</div>;
@@ -64,57 +138,18 @@ export default function TournamentView() {
   const totalPot = tournament.entryFee * playerCount;
   const ctpPot = tournament.hasClosestToPin && tournament.closestToPinFee ? tournament.closestToPinFee * playerCount : 0;
   const ldPot = tournament.hasLongestDrive && tournament.longestDriveFee ? tournament.longestDriveFee * playerCount : 0;
-
-  // Build projected leaderboard — practice rounds are excluded from standings
-  const withdrawnIds = new Set(tournament.withdrawnPlayerIds ?? []);
-  const practiceRoundIds = new Set(rounds.filter(r => r.isPracticeRound).map(r => r.id));
-  const allScores = Object.entries(scoresByRound)
-    .filter(([rid]) => !practiceRoundIds.has(rid))
-    .flatMap(([, ss]) => ss);
-  const scoresByPlayer = new Map<string, Score[]>();
-  for (const s of allScores) {
-    if (withdrawnIds.has(s.playerId)) continue;
-    if (!scoresByPlayer.has(s.playerId)) scoresByPlayer.set(s.playerId, []);
-    scoresByPlayer.get(s.playerId)!.push(s);
-  }
-  const leaderboard = Array.from(scoresByPlayer.entries()).map(([pid, scores]) => {
-    const player = players.find(p => p.id === pid);
-    return {
-      player,
-      playerName: scores[0].playerName,
-      totalGross: scores.reduce((s, sc) => s + sc.grossTotal, 0),
-      totalNet: scores.reduce((s, sc) => s + sc.netTotal, 0),
-      rounds: scores.length,
-    };
-  });
-  leaderboard.sort((a, b) => tournament.isNet ? a.totalNet - b.totalNet : a.totalGross - b.totalGross);
-  const showLeaderboard = leaderboard.length > 0;
   const wdPlayers = players.filter(p => withdrawnIds.has(p.id) && tournament.playerIds.includes(p.id));
+  const anyScores = scoredRoundsList.length > 0;
+  const prizeExpanded = prizeOpen ?? !anyScores;
 
-  // Round progress + rank movement (practice rounds excluded from standings count)
-  const scoredRoundsList = [...rounds]
-    .filter(r => !r.isPracticeRound && (scoresByRound[r.id] ?? []).length > 0)
-    .sort((a, b) => a.date.localeCompare(b.date));
   const completedRoundsCount = scoredRoundsList.length;
-  const standingsRoundsTotal = rounds.filter(r => !r.isPracticeRound).length;
-  const lastScoredRound = scoredRoundsList[scoredRoundsList.length - 1];
-  const prevRankMap = new Map<string, number>();
-  if (lastScoredRound && scoredRoundsList.length > 1) {
-    const prevScores = Object.entries(scoresByRound)
-      .filter(([rid]) => rid !== lastScoredRound.id)
-      .flatMap(([, ss]) => ss);
-    const prevTotals = new Map<string, number>();
-    for (const s of prevScores) {
-      prevTotals.set(s.playerId, (prevTotals.get(s.playerId) ?? 0) + (tournament.isNet ? s.netTotal : s.grossTotal));
-    }
-    [...prevTotals.entries()]
-      .sort((a, b) => a[1] - b[1])
-      .forEach(([pid], i) => prevRankMap.set(pid, i + 1));
-  }
+  const standingsRoundsTotal = standingsRounds.length;
+  const roundsSubtitle = completedRoundsCount > 0 && standingsRoundsTotal > 0
+    ? `After ${completedRoundsCount} of ${standingsRoundsTotal} round${standingsRoundsTotal !== 1 ? 's' : ''}`
+    : undefined;
 
-  // Cup points standings (when the event uses per-round points)
+  // Cup points standings (when the event uses per-round points); includes unconfirmed scores
   const isCup = tournament.standingsMode === 'points';
-  const standingsRounds = rounds.filter(r => !r.isPracticeRound);
   const cupOpts = { useNet: tournament.isNet, pointsTable: tournament.pointsTable, excludePlayerIds: withdrawnIds };
   const cupStandings = isCup ? computeCupStandings(standingsRounds, scoresByRound, cupOpts) : [];
   const cupPrevRank = new Map<string, number>();
@@ -122,6 +157,8 @@ export default function TournamentView() {
     computeCupStandings(standingsRounds.filter(r => r.id !== lastScoredRound.id), scoresByRound, cupOpts)
       .forEach(e => cupPrevRank.set(e.playerId, e.rank));
   }
+  const refreshNow = () => refreshScores(rounds);
+
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8">
@@ -184,10 +221,18 @@ export default function TournamentView() {
       {/* Payout structure — only shown when there's an actual pot */}
       {(tournament.payoutStructure.length > 0 && totalPot > 0) || ctpPot > 0 || ldPot > 0 ? (
         <div className="card p-4 mb-6">
-          <h2 className="font-heading font-semibold text-ep-green mb-3 flex items-center gap-2">
-            <Trophy size={16} className="text-ep-orange" /> Prize Breakdown
-          </h2>
-          <div className="divide-y divide-ep-silver/20">
+          <button
+            type="button"
+            onClick={() => setPrizeOpen(!prizeExpanded)}
+            aria-expanded={prizeExpanded}
+            className="w-full flex items-center justify-between min-h-[44px] text-left"
+          >
+            <h2 className="font-heading font-semibold text-ep-green flex items-center gap-2">
+              <Trophy size={16} className="text-ep-orange" /> Prize Breakdown
+            </h2>
+            {prizeExpanded ? <ChevronUp size={18} className="text-ep-muted" /> : <ChevronDown size={18} className="text-ep-muted" />}
+          </button>
+          {prizeExpanded && <div className="divide-y divide-ep-silver/20 mt-2">
             {tournament.payoutStructure.map(p => (
               <div key={p.place} className="flex items-center justify-between py-2 text-sm">
                 <span className="text-ep-green/80">{p.label}</span>
@@ -211,7 +256,7 @@ export default function TournamentView() {
                 <span className="font-semibold text-ep-green">${ldPot.toFixed(0)}</span>
               </div>
             )}
-          </div>
+          </div>}
         </div>
       ) : null}
 
@@ -236,112 +281,29 @@ export default function TournamentView() {
           totalPot={totalPot}
           live={tournament.status === 'active'}
           subtitle={completedRoundsCount > 0 ? `After ${completedRoundsCount} of ${standingsRoundsTotal} rounds` : undefined}
+          meId={meId}
+          unconfirmedIds={unconfirmedPlayerIds}
         />
       )}
 
       {/* Live leaderboard */}
-      {!isCup && showLeaderboard && tournament.status !== 'completed' && (
-        <div className="card mb-6">
-          <div className="px-5 py-3.5 border-b border-ep-silver/20 flex items-center justify-between">
-            <div>
-              <h2 className="font-heading font-semibold text-ep-green flex items-center gap-2">
-                <Trophy size={15} className="text-ep-orange" />
-                {tournament.status === 'active' ? 'Live Leaderboard' : 'Leaderboard'}
-              </h2>
-              {completedRoundsCount > 0 && standingsRoundsTotal > 0 && (
-                <p className="text-xs text-ep-muted mt-0.5">
-                  After {completedRoundsCount} of {standingsRoundsTotal} round{standingsRoundsTotal !== 1 ? 's' : ''}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {tournament.status === 'active' && (
-                <span className="flex items-center gap-1 text-xs text-ep-orange">
-                  <span className="w-1.5 h-1.5 bg-ep-orange rounded-full animate-pulse" />
-                  Live
-                </span>
-              )}
-              <span className="text-xs text-ep-muted">{tournament.isNet ? 'Net' : 'Gross'}</span>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-ep-sand text-ep-muted text-xs">
-                  <th className="text-left px-5 py-2 font-medium">Rank</th>
-                  <th className="text-left px-3 py-2 font-medium">Player</th>
-                  {tournament.isGross && <th className="text-center px-3 py-2 font-medium">Gross</th>}
-                  {tournament.isNet && <th className="text-center px-3 py-2 font-medium">Net</th>}
-                  <th className="text-center px-3 py-2 font-medium hidden sm:table-cell">Back</th>
-                  <th className="text-center px-3 py-2 font-medium">Rounds</th>
-                  {totalPot > 0 && <th className="text-center px-3 py-2 font-medium">Projected $</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ep-silver/10">
-                {leaderboard.map((entry, idx) => {
-                  const payout = tournament.payoutStructure[idx];
-                  const projectedPayout = payout
-                    ? payout.payoutType === 'flat'
-                      ? (payout.amount ?? 0)
-                      : Math.round((payout.percentage / 100) * totalPot)
-                    : null;
-                  const prevRank = entry.player ? prevRankMap.get(entry.player.id) : undefined;
-                  const movement = prevRank !== undefined ? prevRank - (idx + 1) : null;
-                  const leaderTotal = tournament.isNet ? leaderboard[0].totalNet : leaderboard[0].totalGross;
-                  const entryTotal = tournament.isNet ? entry.totalNet : entry.totalGross;
-                  const back = entryTotal - leaderTotal;
-                  return (
-                    <tr key={entry.playerName} className={idx === 0 ? 'bg-ep-orange/10' : ''}>
-                      <td className="px-5 py-2.5 font-bold text-ep-muted">
-                        <span className="flex items-center gap-1">
-                          {idx === 0 ? '🏆' : idx + 1}
-                          {movement !== null && (
-                            movement > 0
-                              ? <span className="text-xs text-ep-green font-normal">▲</span>
-                              : movement < 0
-                              ? <span className="text-xs text-red-500 font-normal">▼</span>
-                              : <span className="text-xs text-ep-muted/80 font-normal">—</span>
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 font-medium text-ep-green">
-                        {entry.player
-                          ? <Link to={`/players/${entry.player.id}`} className="hover:text-ep-orange hover:underline">{entry.playerName}</Link>
-                          : entry.playerName}
-                      </td>
-                      {tournament.isGross && <td className="px-3 py-2.5 text-center">{entry.totalGross}</td>}
-                      {tournament.isNet && <td className="px-3 py-2.5 text-center font-semibold">{entry.totalNet}</td>}
-                      <td className="px-3 py-2.5 text-center text-xs hidden sm:table-cell">
-                        {idx === 0
-                          ? <span className="text-ep-orange font-medium">Leader</span>
-                          : <span className="text-ep-muted">+{back}</span>}
-                      </td>
-                      <td className="px-3 py-2.5 text-center text-ep-muted">{entry.rounds}</td>
-                      {totalPot > 0 && (
-                        <td className="px-3 py-2.5 text-center font-semibold text-ep-orange">
-                          {projectedPayout ? `$${projectedPayout}` : '—'}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })}
-                {wdPlayers.map(p => (
-                  <tr key={p.id} className="opacity-50">
-                    <td className="px-5 py-2.5 text-xs font-semibold text-ep-muted">WD</td>
-                    <td className="px-3 py-2.5 font-medium text-ep-green/80 line-through">
-                      <Link to={`/players/${p.id}`} className="hover:underline">{p.name}</Link>
-                    </td>
-                    {tournament.isGross && <td className="px-3 py-2.5 text-center text-ep-muted">—</td>}
-                    {tournament.isNet && <td className="px-3 py-2.5 text-center text-ep-muted">—</td>}
-                    <td className="px-3 py-2.5 hidden sm:table-cell" />
-                    <td className="px-3 py-2.5" />
-                    {totalPot > 0 && <td className="px-3 py-2.5 text-center text-ep-muted">—</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+      {!isCup && tournament.status !== 'completed' && (
+        <LiveLeaderboard
+          tournament={tournament}
+          model={leaderModel}
+          prevRank={prevRankMap}
+          players={players}
+          withdrawn={wdPlayers}
+          totalPot={totalPot}
+          roundsSubtitle={roundsSubtitle}
+          lastUpdated={lastUpdated}
+          refreshing={refreshing}
+          onRefresh={refreshNow}
+          meId={meId}
+          onSetMe={setMeId}
+          followed={followed}
+          onToggleFollow={toggleFollow}
+        />
       )}
 
       {/* Rounds */}
@@ -362,6 +324,8 @@ export default function TournamentView() {
                 withdrawnIds={withdrawnIds}
                 pointsTable={tournament.pointsTable}
                 showCupPoints={isCup}
+                unconfirmed={merged.unconfirmed}
+                meId={meId}
               />
             </div>
           ))}
@@ -381,6 +345,8 @@ function RoundCard({
   withdrawnIds,
   pointsTable,
   showCupPoints,
+  unconfirmed,
+  meId,
 }: {
   round: Round;
   scores: Score[];
@@ -391,17 +357,25 @@ function RoundCard({
   withdrawnIds: Set<string>;
   pointsTable?: number[];
   showCupPoints: boolean;
+  unconfirmed: Set<string>;
+  meId: string | null;
 }) {
   const [expandedPlayer, setExpandedPlayer] = useState<string | null>(null);
   const activeScores = scores.filter(s => !withdrawnIds.has(s.playerId));
   const result = computeRoundResult(round, activeScores, { useNet: isNet, pointsTable });
   const isStableford = result.format === 'stableford';
   const stbl = (s: Score) => stablefordTotal(s, isNet);
+  // Row order and ranks come from the shared engine (team rounds: players follow their team's finish)
+  const standingOrder = result.standings.flatMap(st => st.playerIds.map(pid => ({ pid, rank: st.rank, tied: st.tied })));
+  const orderIndex = new Map(standingOrder.map((o, i) => [o.pid, i]));
+  const rankInfo = new Map(standingOrder.map(o => [o.pid, o]));
   const sorted = [...activeScores].sort((a, b) =>
-    isStableford ? stbl(b) - stbl(a) : isNet ? a.netTotal - b.netTotal : a.grossTotal - b.grossTotal
+    (orderIndex.get(a.playerId) ?? 9999) - (orderIndex.get(b.playerId) ?? 9999) || a.playerName.localeCompare(b.playerName)
   );
+  const courseHoles = round.holes?.length || 18;
+  const anyUnconfirmed = activeScores.some(s => unconfirmed.has(`${round.id}:${s.playerId}`));
   const showPts = showCupPoints && !round.isPracticeRound;
-  const colCount = 4 + (isNet ? 1 : 0) + (isStableford ? 1 : 0) + (showPts ? 1 : 0);
+  const colCount = 5 + (isNet ? 1 : 0) + (isStableford ? 1 : 0) + (showPts ? 1 : 0);
 
   return (
     <div className="card overflow-hidden">
@@ -542,8 +516,9 @@ function RoundCard({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="bg-ep-sand text-ep-muted text-xs">
-                    <th className="text-left px-4 py-2 font-medium">Player</th>
+                    <th className="text-left px-4 py-2 font-medium">Pos / Player</th>
                     <th className="text-center px-3 py-2 font-medium">HCP</th>
+                    <th className="text-center px-3 py-2 font-medium">Thru</th>
                     <th className="text-center px-3 py-2 font-medium">Gross</th>
                     {isNet && <th className="text-center px-3 py-2 font-medium">Net</th>}
                     <th className="text-center px-3 py-2 font-medium">+/-</th>
@@ -553,9 +528,13 @@ function RoundCard({
                 </thead>
                 <tbody className="divide-y divide-ep-silver/10">
                   {sorted.map((score, idx) => {
-                    const toPar = (isNet ? score.netTotal : score.grossTotal) - round.par;
-                    const playerObj = players.find(p => p.id === score.playerId);
+                                        const playerObj = players.find(p => p.id === score.playerId);
                     const isPlayerExpanded = expandedPlayer === score.id;
+                    const isUnconfirmed = unconfirmed.has(`${round.id}:${score.playerId}`);
+                    const isMe = score.playerId === meId;
+                    const ri = rankInfo.get(score.playerId);
+                    const thru = score.holeScores.length;
+                    const toParHoles = (isNet ? score.netTotal : score.grossTotal) - score.holeScores.reduce((sum, h) => sum + h.par, 0);
                     const histEntry = playerObj?.handicapHistory.find(h => h.roundId === round.id);
                     const histIdx = histEntry ? (playerObj?.handicapHistory.indexOf(histEntry) ?? -1) : -1;
                     const prevHcpEntry = histIdx > 0 ? playerObj?.handicapHistory[histIdx - 1] : null;
@@ -565,15 +544,19 @@ function RoundCard({
                     return (
                       <Fragment key={score.id}>
                         <tr
-                          className={`cursor-pointer hover:bg-ep-sand/40 transition-colors ${idx === 0 ? 'bg-ep-orange/10' : ''}`}
+                          className={`cursor-pointer hover:bg-ep-sand/40 transition-colors ${isMe ? 'bg-ep-orange/15' : idx === 0 ? 'bg-ep-orange/10' : ''} ${isUnconfirmed ? 'italic' : ''}`}
+                          aria-current={isMe ? 'true' : undefined}
                           onClick={() => setExpandedPlayer(isPlayerExpanded ? null : score.id)}
                         >
                           <td className="px-4 py-2.5 font-medium text-ep-green">
+                            {ri && <span className="text-xs font-bold text-ep-muted mr-1.5 not-italic">{ri.tied ? 'T' : ''}{ri.rank}</span>}
                             {idx === 0 && <Trophy size={12} className="text-ep-orange inline mr-1" />}
                             {playerObj
                               ? <Link to={`/players/${playerObj.id}`} onClick={e => e.stopPropagation()} className="hover:text-ep-orange hover:underline">{score.playerName}</Link>
                               : score.playerName}
-                            {histEntry && (
+                            {isMe && <span className="ml-1.5 text-xs font-semibold text-ep-orange not-italic">(You)</span>}
+                            {isUnconfirmed && <span className="ml-1.5 text-xs font-normal text-ep-muted">unconfirmed</span>}
+                            {histEntry && !isUnconfirmed && (
                               <span className="ml-2 text-xs text-ep-muted">
                                 → {histEntry.handicapIndex.toFixed(1)}
                                 {hcpDelta !== null && (
@@ -585,10 +568,11 @@ function RoundCard({
                             )}
                           </td>
                           <td className="px-3 py-2.5 text-center text-ep-muted">{score.courseHandicap}</td>
+                          <td className="px-3 py-2.5 text-center text-ep-muted">{thruLabel(thru, thru >= courseHoles)}</td>
                           <td className="px-3 py-2.5 text-center">{score.grossTotal}</td>
                           {isNet && <td className="px-3 py-2.5 text-center font-medium">{score.netTotal}</td>}
-                          <td className={`px-3 py-2.5 text-center font-medium ${toPar < 0 ? 'text-ep-orange' : toPar === 0 ? 'text-ep-green' : 'text-ep-green/80'}`}>
-                            {toPar === 0 ? 'E' : toPar > 0 ? `+${toPar}` : toPar}
+                          <td className={`px-3 py-2.5 text-center font-medium ${toParHoles < 0 ? 'text-ep-orange' : toParHoles === 0 ? 'text-ep-green' : 'text-ep-green/80'}`}>
+                            {toParHoles === 0 ? 'E' : toParHoles > 0 ? `+${toParHoles}` : toParHoles}
                           </td>
                           {isStableford && <td className="px-3 py-2.5 text-center font-bold text-ep-orange">{stbl(score)}</td>}
                           {showPts && (
@@ -610,6 +594,12 @@ function RoundCard({
                 </tbody>
               </table>
             </div>
+          )}
+
+          {anyUnconfirmed && (
+            <p className="px-4 py-2 text-xs text-ep-muted border-t border-ep-silver/20">
+              <span className="italic">Italic rows are unconfirmed</span>: still being entered or awaiting organizer confirmation.
+            </p>
           )}
 
           {/* Special contests */}
@@ -797,12 +787,22 @@ function HoleScorecard({ holeScores }: { holeScores: { hole: number; par: number
   const inGross = back.reduce((s, h) => s + h.strokes, 0);
   const inPar = back.reduce((s, h) => s + h.par, 0);
 
-  function cellColor(strokes: number, par: number) {
+  // Shape + text cues (not color alone): eagle = double circle, birdie = circle, bogey = square, double+ = double square
+  function cue(strokes: number, par: number): { cls: string; label: string } {
     const d = strokes - par;
-    if (d <= -2) return 'bg-ep-orange/30 font-bold';
-    if (d === -1) return 'bg-ep-orange/15';
-    if (d === 0) return 'bg-ep-green/10';
-    return '';
+    if (d <= -2) return { cls: 'rounded-full ring-2 ring-ep-orange ring-offset-1 bg-ep-orange/30 font-bold', label: 'eagle or better' };
+    if (d === -1) return { cls: 'rounded-full border border-ep-orange bg-ep-orange/15', label: 'birdie' };
+    if (d === 0) return { cls: 'bg-ep-green/10', label: 'par' };
+    if (d === 1) return { cls: 'border border-ep-muted', label: 'bogey' };
+    return { cls: 'border-2 border-double border-ep-muted', label: 'double bogey or worse' };
+  }
+  function cell(h: { strokes: number; par: number }) {
+    const c = cue(h.strokes, h.par);
+    return (
+      <span className={`inline-flex items-center justify-center w-6 h-6 ${c.cls}`}>
+        {h.strokes}<span className="sr-only"> ({c.label})</span>
+      </span>
+    );
   }
 
   return (
@@ -830,17 +830,18 @@ function HoleScorecard({ holeScores }: { holeScores: { hole: number; par: number
           <tr>
             <td className="pr-3 py-0.5 text-left font-semibold text-ep-green">Score</td>
             {front.map(h => (
-              <td key={h.hole} className={`text-center rounded ${cellColor(h.strokes, h.par)}`}>{h.strokes}</td>
+              <td key={h.hole} className="text-center py-0.5">{cell(h)}</td>
             ))}
             <td className="text-center font-semibold text-ep-green">{outGross}</td>
             {back.map(h => (
-              <td key={h.hole} className={`text-center rounded ${cellColor(h.strokes, h.par)}`}>{h.strokes}</td>
+              <td key={h.hole} className="text-center py-0.5">{cell(h)}</td>
             ))}
             <td className="text-center font-semibold text-ep-green">{inGross}</td>
             <td className="text-center font-bold text-ep-green">{outGross + inGross}</td>
           </tr>
         </tbody>
       </table>
+      <p className="text-xs text-ep-muted mt-1.5">◎ eagle · ○ birdie · □ bogey · ▣ double bogey+</p>
     </div>
   );
 }

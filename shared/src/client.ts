@@ -115,8 +115,8 @@ export const scoringApi = {
     api.get<GroupScoringInfo>(`/score/group?roundId=${encodeURIComponent(roundId)}&group=${groupNumber}`),
   saveDraftHole: (roundId: string, groupNumber: number, holeNumber: number, scores: Record<string, number>) =>
     api.put<DraftScorecard>('/score/draft', { roundId, groupNumber, holeNumber, scores }),
-  submitDraft: (roundId: string, groupNumber: number) =>
-    api.post<DraftScorecard>('/score/submit', { roundId, groupNumber }),
+  submitDraft: (roundId: string, groupNumber: number, allowIncomplete?: boolean) =>
+    api.post<DraftScorecard>('/score/submit', { roundId, groupNumber, ...(allowIncomplete ? { allowIncomplete: true } : {}) }),
   getDrafts: (roundId: string) => api.get<DraftScorecard[]>(`/rounds/${roundId}/drafts`),
   confirmDraft: (roundId: string, groupNumber: number, body?: { overrides?: Record<string, Record<string, number>>; manualHandicaps?: Record<string, number> }) =>
     api.post(`/rounds/${roundId}/drafts/${groupNumber}/confirm`, body ?? {}),
@@ -356,6 +356,25 @@ export interface ActiveRoundsForScoring {
       teeTime: string;
       startingHole?: number;
       playerIds: string[];
+      playerNames?: string[];
     }[];
   }[];
 }
+
+/** Public, read-only in-progress score for one player (from a draft/submitted group scorecard). */
+export interface ProvisionalScore {
+  roundId: string;
+  groupNumber: number;
+  status: 'draft' | 'submitted';
+  playerId: string;
+  playerName: string;
+  courseHandicap: number;
+  holeScores: Score['holeScores'];
+  grossTotal: number;
+  netTotal: number;
+  updatedAt: string;
+}
+
+export const provisionalApi = {
+  forRound: (roundId: string) => api.get<ProvisionalScore[]>(`/rounds/${roundId}/provisional`),
+};

@@ -1,6 +1,7 @@
 import { getItem, putItem, queryIndex, scanTable } from '../lib/dynamo';
 import { ok, error, notFound } from '../lib/response';
-import { DraftScorecard, Round, Player, Tournament, TeeTimeGroup } from '../types';
+import { DraftScorecard, Round, Player, Tournament, TeeTimeGroup, ProvisionalScore } from '../types';
+import { calcCourseHandicap, computeHoleScores } from '../lib/handicap';
 import { submitScore } from './scores';
 
 const D_TABLE = process.env.DRAFT_SCORECARDS_TABLE!;
@@ -39,6 +40,9 @@ export async function getActiveRoundsForScoring(tournamentId?: string) {
   if (tournamentId) active = active.filter(t => t.id === tournamentId);
   if (active.length === 0) return ok([]);
 
+  const allPlayers = await scanTable<Player>(P_TABLE);
+  const playerNames = new Map(allPlayers.map(p => [p.id, p.name]));
+
   const results = await Promise.all(
     active.map(async t => {
       const rounds = await queryIndex<Round>(R_TABLE, 'tournament-index', 'tournamentId', t.id);
@@ -59,6 +63,7 @@ export async function getActiveRoundsForScoring(tournamentId?: string) {
             teeTime: g.teeTime,
             startingHole: g.startingHole,
             playerIds: g.playerIds,
+            playerNames: g.playerIds.map(pid => playerNames.get(pid) ?? 'Player'),
           })),
         })),
       };
@@ -154,7 +159,7 @@ export async function saveDraftHole(body: {
 }
 
 // POST /score/submit — validate completeness and mark draft as submitted
-export async function submitDraft(body: { roundId: string; groupNumber: number }) {
+export async function submitDraft(body: { roundId: string; groupNumber: number; allowIncomplete?: boolean }) {
   const found = await findScorableGroup(body?.roundId, Number(body?.groupNumber));
   if (found.err) return found.err;
   const { round, group } = found;
@@ -176,7 +181,8 @@ export async function submitDraft(body: { roundId: string; groupNumber: number }
       missing.push(`holes ${missingHoles.join(',')} for player ${pid}`);
     }
   }
-  if (missing.length > 0) {
+  // allowIncomplete: the scorekeeper explicitly acknowledged missing holes; admin sees them flagged and fixes before confirming
+  if (missing.length > 0 && !body.allowIncomplete) {
     return error(`Incomplete scorecard — missing: ${missing.join('; ')}`, 400);
   }
 
@@ -248,4 +254,53 @@ export async function confirmDraft(roundId: string, groupNumber: number, body: {
   await putItem(D_TABLE, { ...draft, status: 'confirmed', updatedAt: now });
 
   return ok({ confirmed: results.length, roundId, groupNumber });
+}
+
+// GET /rounds/:id/provisional — public: in-progress (draft + submitted) hole scores, scored like real scores.
+// Exposes only names, hole strokes and totals (already public once confirmed); no draft ids, legacy PINs or handicap indexes.
+export async function getProvisionalScores(roundId: string) {
+  const round = await getItem<Round>(R_TABLE, roundId);
+  if (!round) return notFound('Round');
+
+  const drafts = (await queryIndex<DraftScorecard>(D_TABLE, 'round-index', 'roundId', roundId))
+    .filter(d => d.status === 'draft' || d.status === 'submitted');
+
+  const playerCache = new Map<string, Promise<Player | null>>();
+  const loadPlayer = (pid: string) => {
+    if (!playerCache.has(pid)) playerCache.set(pid, getItem<Player>(P_TABLE, pid));
+    return playerCache.get(pid)!;
+  };
+
+  const out: ProvisionalScore[] = [];
+  for (const d of drafts) {
+    for (const [playerId, holeMap] of Object.entries(d.holes ?? {})) {
+      const raw = Object.entries(holeMap ?? {})
+        .map(([h, strokes]) => ({ hole: Number(h), strokes: Number(strokes) }))
+        .filter(h => Number.isInteger(h.hole) && h.hole > 0 && Number.isFinite(h.strokes) && h.strokes > 0)
+        .map(h => {
+          const rh = round.holes?.find(x => x.number === h.hole);
+          return { hole: h.hole, strokes: h.strokes, par: rh?.par ?? 4, handicap: rh?.handicap ?? h.hole };
+        })
+        .sort((a, b) => a.hole - b.hole);
+      if (raw.length === 0) continue;
+      const player = await loadPlayer(playerId);
+      if (!player) continue;
+      const { courseHandicap } = calcCourseHandicap(player.handicapIndex, round.slopeRating, round.courseRating, round.par);
+      const holeScores = computeHoleScores(raw, courseHandicap);
+      out.push({
+        roundId,
+        groupNumber: d.groupNumber,
+        status: d.status as 'draft' | 'submitted',
+        playerId,
+        playerName: player.name,
+        courseHandicap,
+        holeScores,
+        grossTotal: holeScores.reduce((s, h) => s + h.strokes, 0),
+        netTotal: holeScores.reduce((s, h) => s + h.netStrokes, 0),
+        updatedAt: d.updatedAt,
+      });
+    }
+  }
+  out.sort((a, b) => a.groupNumber - b.groupNumber || a.playerName.localeCompare(b.playerName));
+  return ok(out);
 }

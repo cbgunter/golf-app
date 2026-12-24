@@ -129,6 +129,20 @@ export interface DraftScorecard {
   updatedAt: string;
 }
 
+/** Public, read-only in-progress score for one player (derived from a draft/submitted group scorecard). */
+export interface ProvisionalScore {
+  roundId: string;
+  groupNumber: number;
+  status: 'draft' | 'submitted';
+  playerId: string;
+  playerName: string;
+  courseHandicap: number;
+  holeScores: HoleScore[];
+  grossTotal: number;
+  netTotal: number;
+  updatedAt: string;
+}
+
 export interface Round {
   id: string;
   tournamentId: string;

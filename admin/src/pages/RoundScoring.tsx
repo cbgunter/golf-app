@@ -2,7 +2,9 @@ import { useEffect, useState, useRef, FormEvent } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { roundsApi, tournamentsApi, playersApi, scoringApi, Round, Tournament, Player, Score, DraftScorecard } from '@shared/client';
 import toast from 'react-hot-toast';
-import { Save, Check, X, ChevronDown, ChevronUp, Trophy } from 'lucide-react';
+import { Save, Check, X, ChevronDown, ChevronUp, Trophy, AlertTriangle } from 'lucide-react';
+import RoundProgressStrip from '../components/RoundProgressStrip';
+import { flagDraft } from '../lib/draftFlags';
 import { parseLocalDate } from '@shared/dates';
 import { computeRoundResult, stablefordTotal, ROUND_FORMAT_LABELS, formatPoints, ctpContests, CtpContest } from '@shared/formats';
 
@@ -45,6 +47,10 @@ export default function AdminRoundScoring() {
   const [drafts, setDrafts] = useState<DraftScorecard[]>([]);
   const [confirmingGroup, setConfirmingGroup] = useState<number | null>(null);
   const [expandedDraft, setExpandedDraft] = useState<number | null>(null);
+  const [confirmAllRunning, setConfirmAllRunning] = useState(false);
+  const [confirmAllResult, setConfirmAllResult] = useState<{ ok: number[]; failed: { group: number; error: string }[]; skipped: number } | null>(null);
+  const [showIncompleteDialog, setShowIncompleteDialog] = useState(false);
+  const [completeError, setCompleteError] = useState('');
 
   // True when course hole data came from GHIN — lock par/SI columns
   const courseDataLoaded = Boolean(round?.holes && round.holes.length === 18);
@@ -152,19 +158,61 @@ export default function AdminRoundScoring() {
     const activePlayers = players.filter(p => !withdrawnIds.has(p.id));
     const activeScored = scores.filter(s => !withdrawnIds.has(s.playerId));
     if (activeScored.length < activePlayers.length) {
-      const missing = activePlayers.length - activeScored.length;
-      const ok = window.confirm(
-        `${missing} player${missing > 1 ? 's are' : ' is'} missing a score. Complete the round anyway?`
-      );
-      if (!ok) return;
+      setShowIncompleteDialog(true);
+      return;
     }
+    await finishRound();
+  }
+
+  async function finishRound() {
+    if (!round) return;
+    setCompleteError('');
     try {
       await roundsApi.complete(round.id);
       toast.success('Round completed');
       navigate(`/tournaments/${round.tournamentId}`);
     } catch (e: any) {
-      toast.error(e.message);
+      setShowIncompleteDialog(false);
+      setCompleteError(e.message ?? 'Could not complete the round.');
     }
+  }
+
+  function draftFlags(draft: DraftScorecard): string[] {
+    if (!round) return [];
+    const group = round.teeTimeGroups?.find(g => g.groupNumber === draft.groupNumber);
+    const groupPlayers = players.filter(p => group?.playerIds.includes(p.id));
+    return flagDraft(draft, groupPlayers, (round.holes ?? []).map(h => ({ number: h.number, par: h.par })));
+  }
+
+  async function handleConfirmAll() {
+    if (!round) return;
+    const scoredIds = new Set(scores.map(s => s.playerId));
+    const submitted = drafts.filter(d => {
+      if (d.status !== 'submitted') return false;
+      const g = round.teeTimeGroups?.find(x => x.groupNumber === d.groupNumber);
+      const gp = players.filter(p => g?.playerIds.includes(p.id));
+      return !(gp.length > 0 && gp.every(p => scoredIds.has(p.id)));
+    });
+    const clean = submitted.filter(d => draftFlags(d).length === 0);
+    setConfirmAllRunning(true);
+    setConfirmAllResult(null);
+    const ok: number[] = [];
+    const failed: { group: number; error: string }[] = [];
+    for (const d of clean) {
+      try {
+        await scoringApi.confirmDraft(round.id, d.groupNumber);
+        ok.push(d.groupNumber);
+      } catch (e: any) {
+        failed.push({ group: d.groupNumber, error: e?.message ?? 'Failed' });
+      }
+    }
+    try {
+      const [updated, updatedDrafts] = await Promise.all([roundsApi.scores(round.id), scoringApi.getDrafts(round.id)]);
+      setScores(updated);
+      setDrafts(updatedDrafts);
+    } catch {}
+    setConfirmAllResult({ ok, failed, skipped: submitted.length - clean.length });
+    setConfirmAllRunning(false);
   }
 
   function calcGross() { return holeInputs.reduce((s, h) => s + Number(h.strokes || 0), 0); }
@@ -210,6 +258,16 @@ export default function AdminRoundScoring() {
       : tournament.isNet ? a.netTotal - b.netTotal : a.grossTotal - b.grossTotal
   );
 
+  const pendingDrafts = drafts.filter(d => {
+    if (d.status !== 'submitted') return false;
+    const g = round.teeTimeGroups?.find(x => x.groupNumber === d.groupNumber);
+    const gp = players.filter(p => g?.playerIds.includes(p.id));
+    return !(gp.length > 0 && gp.every(p => scoredPlayerIds.has(p.id)));
+  });
+  const pendingCount = pendingDrafts.length;
+  const confirmableCount = pendingDrafts.filter(d => draftFlags(d).length === 0).length;
+  const unscoredNames = needsScoring.map(p => p.name);
+
   return (
     <div className="space-y-5">
       {/* Header */}
@@ -222,10 +280,37 @@ export default function AdminRoundScoring() {
         </div>
       </div>
 
+      {round.teeTimeGroups && round.teeTimeGroups.length > 0 && (
+        <div className="card p-4">
+          <div className="text-xs font-semibold text-ep-muted uppercase tracking-wide mb-2">Group progress</div>
+          <RoundProgressStrip round={round} drafts={drafts} scoredPlayerIds={scoredPlayerIds} />
+        </div>
+      )}
+
       {/* Scorecard Submissions — shown at top when drafts exist */}
       {drafts.length > 0 && !activePlayer && (
         <div className="card p-5">
-          <h2 className="font-semibold text-ep-green mb-3 text-sm uppercase tracking-wide">Scorecard Submissions</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 className="font-semibold text-ep-green text-sm uppercase tracking-wide">Scorecard Submissions</h2>
+            {pendingCount > 0 && (
+              <button onClick={handleConfirmAll} disabled={confirmAllRunning || confirmableCount === 0} className="btn-primary text-sm">
+                <Check size={14} /> {confirmAllRunning ? 'Confirming…' : `Confirm all submitted (${confirmableCount})`}
+              </button>
+            )}
+          </div>
+          {pendingCount > confirmableCount && !confirmAllRunning && (
+            <p className="text-xs text-ep-muted mb-3">
+              {pendingCount - confirmableCount} flagged card{pendingCount - confirmableCount > 1 ? 's are' : ' is'} excluded. Open and confirm {pendingCount - confirmableCount > 1 ? 'them' : 'it'} individually.
+            </p>
+          )}
+          {confirmAllResult && (
+            <div role="status" className="mb-3 text-sm rounded-lg border border-ep-silver/30 bg-ep-sand/40 p-3 space-y-1">
+              {confirmAllResult.ok.length > 0 && <p className="text-ep-green">Confirmed: pairing{confirmAllResult.ok.length > 1 ? 's' : ''} {confirmAllResult.ok.join(', ')}.</p>}
+              {confirmAllResult.failed.map(f => <p key={f.group} className="text-red-600">Pairing {f.group} failed: {f.error}</p>)}
+              {confirmAllResult.skipped > 0 && <p className="text-ep-muted">{confirmAllResult.skipped} flagged, not confirmed.</p>}
+              {confirmAllResult.ok.length === 0 && confirmAllResult.failed.length === 0 && confirmAllResult.skipped === 0 && <p className="text-ep-muted">Nothing to confirm.</p>}
+            </div>
+          )}
           <div className="space-y-2">
             {drafts.map(draft => {
               const group = round.teeTimeGroups?.find(g => g.groupNumber === draft.groupNumber);
@@ -236,6 +321,7 @@ export default function AdminRoundScoring() {
               const isExpanded = expandedDraft === draft.groupNumber;
               const isSubmitted = draft.status === 'submitted';
               const alreadyConfirmed = groupPlayers.every(p => scoredPlayerIds.has(p.id));
+              const flags = isSubmitted && !alreadyConfirmed ? draftFlags(draft) : [];
 
               return (
                 <div key={draft.groupNumber} className={`border rounded-lg ${isSubmitted ? 'border-ep-green/20 bg-ep-green/5' : 'border-ep-silver/30'}`}>
@@ -249,9 +335,14 @@ export default function AdminRoundScoring() {
                       {alreadyConfirmed ? (
                         <span className="text-xs bg-ep-green/10 text-ep-green px-2 py-0.5 rounded-full">Confirmed</span>
                       ) : isSubmitted ? (
-                        <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded-full">Submitted — awaiting review</span>
+                        <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded-full">Submitted — awaiting review</span>
                       ) : (
                         <span className="text-xs bg-ep-sand text-ep-muted px-2 py-0.5 rounded-full">In progress</span>
+                      )}
+                      {flags.length > 0 && (
+                        <span className="inline-flex items-center gap-1 text-xs bg-red-50 text-red-700 border border-red-200 px-2 py-0.5 rounded-full">
+                          <AlertTriangle size={11} /> Check scores
+                        </span>
                       )}
                     </div>
                     {isExpanded ? <ChevronUp size={15} className="text-ep-muted" /> : <ChevronDown size={15} className="text-ep-muted" />}
@@ -259,6 +350,11 @@ export default function AdminRoundScoring() {
 
                   {isExpanded && (
                     <div className="px-4 pb-4 border-t border-ep-silver/20">
+                      {flags.length > 0 && (
+                        <ul className="mt-3 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg p-3 space-y-0.5 list-disc list-inside">
+                          {flags.map((f, i) => <li key={i}>{f}</li>)}
+                        </ul>
+                      )}
                       <div className="overflow-x-auto mt-3">
                         <table className="w-full text-xs">
                           <thead>
@@ -782,9 +878,23 @@ export default function AdminRoundScoring() {
             {scores.length === players.length ? 'All scores entered!' : `${scores.length} of ${players.length} scores entered`}
           </h2>
           <p className="text-sm text-ep-muted mb-4">Mark this round as complete to finalize scores and update the leaderboard.</p>
-          <button onClick={handleCompleteRound} className="btn-primary">
-            <Check size={15} /> Complete Round
-          </button>
+          {completeError && <p role="alert" className="text-sm text-red-600 mb-3">{completeError}</p>}
+          {showIncompleteDialog ? (
+            <div role="alertdialog" aria-label="Incomplete round" className="rounded-lg border border-ep-orange/40 bg-ep-orange/5 p-4">
+              <p className="text-sm font-medium text-ep-green mb-1">These players have no score yet:</p>
+              <ul className="text-sm text-ep-green list-disc list-inside mb-3">
+                {unscoredNames.map(n => <li key={n}>{n}</li>)}
+              </ul>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={finishRound} className="btn-primary">Complete anyway</button>
+                <button onClick={() => setShowIncompleteDialog(false)} className="btn-secondary">Go back</button>
+              </div>
+            </div>
+          ) : (
+            <button onClick={handleCompleteRound} className="btn-primary">
+              <Check size={15} /> Complete Round
+            </button>
+          )}
         </div>
       )}
 

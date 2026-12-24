@@ -7,33 +7,14 @@ import StatusBadge from '../components/StatusBadge';
 import { Plus, Save, ChevronRight, ChevronDown, ChevronUp, X, Check, Search, Loader2, Trash2, Users, Pencil } from 'lucide-react';
 import { parseLocalDate } from '@shared/dates';
 import { computeEventState } from '../lib/eventState';
+import { flagDraft } from '../lib/draftFlags';
 import TeamsEditor from '../components/TeamsEditor';
 import PlayerPicker from '../components/PlayerPicker';
+import TeeSheetEditor from '../components/TeeSheetEditor';
+import ShareCard from '../components/ShareCard';
 import { ROUND_FORMAT_LABELS, ROUND_FORMAT_DESCRIPTIONS, RoundFormat, defaultPointsTable, ctpContests } from '@shared/formats';
 
 const isNew = (id: string) => id === 'new';
-
-function convertTo24h(display: string): string {
-  if (!display) return '';
-  const match = display.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
-  if (!match) return '';
-  let h = parseInt(match[1], 10);
-  const m = match[2];
-  const period = match[3].toUpperCase();
-  if (period === 'AM' && h === 12) h = 0;
-  if (period === 'PM' && h !== 12) h += 12;
-  return `${String(h).padStart(2, '0')}:${m}`;
-}
-
-function convertTo12h(time24: string): string {
-  if (!time24) return '';
-  const [hStr, mStr] = time24.split(':');
-  let h = parseInt(hStr, 10);
-  const period = h >= 12 ? 'PM' : 'AM';
-  if (h === 0) h = 12;
-  else if (h > 12) h -= 12;
-  return `${h}:${mStr} ${period}`;
-}
 
 type TeeOption = { label: string; courseRating: number; slopeRating: number; par: number; yardage?: number; holes: any[] };
 
@@ -58,6 +39,25 @@ function flattenTees(teeSets: any[]): TeeOption[] {
     });
   }
   return out;
+}
+
+function ConfirmBanner({
+  pending, busy, onConfirm, onCancel,
+}: {
+  pending: { message: string; confirmLabel: string };
+  busy: boolean; onConfirm: () => void; onCancel: () => void;
+}) {
+  return (
+    <div role="alertdialog" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-ep-green">
+      <p>{pending.message}</p>
+      <div className="flex gap-2 mt-2">
+        <button type="button" onClick={onConfirm} disabled={busy} className="btn-primary text-xs">
+          {busy && <Loader2 size={13} className="animate-spin" />} {pending.confirmLabel}
+        </button>
+        <button type="button" onClick={onCancel} disabled={busy} className="btn-secondary text-xs">Cancel</button>
+      </div>
+    </div>
+  );
 }
 
 function AccordionSection({
@@ -142,9 +142,24 @@ export default function AdminTournamentSetup() {
 
   // Tee time groups
   const [expandedRoundId, setExpandedRoundId] = useState<string | null>(null);
-  type GroupEdit = { groupNumber: number; teeTime: string; playerIds: string[]; startingHole?: number };
-  const [editGroups, setEditGroups] = useState<{ startFormat: 'sequential' | 'shotgun'; groups: GroupEdit[] } | null>(null);
-  const [savingGroups, setSavingGroups] = useState(false);
+  const [teeDirty, setTeeDirty] = useState(false);
+
+  // Inline confirmation (replaces window.confirm). `scope` is 'page' or a round id.
+  type PendingConfirm = { scope: string; message: string; confirmLabel: string; run: () => Promise<void> | void };
+  const [pending, setPending] = useState<PendingConfirm | null>(null);
+  const [pendingBusy, setPendingBusy] = useState(false);
+  const pendingRef = useRef<HTMLDivElement>(null);
+
+  function askConfirm(scope: string, message: string, confirmLabel: string, run: () => Promise<void> | void) {
+    setPending({ scope, message, confirmLabel, run });
+    if (scope === 'page') requestAnimationFrame(() => pendingRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  }
+
+  async function runPending() {
+    if (!pending) return;
+    setPendingBusy(true);
+    try { await pending.run(); } finally { setPendingBusy(false); setPending(null); }
+  }
 
   useEffect(() => {
     const load = async () => {
@@ -225,8 +240,9 @@ export default function AdminTournamentSetup() {
 
   async function removePlayerFromTournament(playerId: string) {
     const p = players.find(x => x.id === playerId);
-    if (!creating && !confirm(`Remove ${p?.name ?? 'this player'} from the tournament?`)) return;
-    await persistPlayerIds(selectedPlayerIds.filter(x => x !== playerId));
+    const doRemove = () => persistPlayerIds(selectedPlayerIds.filter(x => x !== playerId));
+    if (creating) { await doRemove(); return; }
+    askConfirm('page', `Remove ${p?.name ?? 'this player'} from the tournament?`, 'Remove', doRemove);
   }
 
   async function handleConfirmDraft(roundId: string, groupNumber: number) {
@@ -243,8 +259,42 @@ export default function AdminTournamentSetup() {
     }
   }
 
-  async function handleMarkComplete() {
-    if (!confirm('Mark this event as complete? Final results will be published.')) return;
+  // Flag reasons per draft key (hole >= 10, missing hole, gross far from expected).
+  function draftFlagReasons(draft: DraftScorecard): string[] {
+    const round = rounds.find(r => r.id === draft.roundId);
+    const group = round?.teeTimeGroups?.find(g => g.groupNumber === draft.groupNumber);
+    const groupPlayers = players.filter(p => group?.playerIds.includes(p.id));
+    return flagDraft(draft, groupPlayers, (round?.holes ?? []).map(h => ({ number: h.number, par: h.par })));
+  }
+
+  const [confirmAllRunning, setConfirmAllRunning] = useState(false);
+  const [confirmAllResult, setConfirmAllResult] = useState<{ ok: number; skipped: number; failed: string[] } | null>(null);
+
+  async function handleConfirmAll() {
+    const submitted = drafts.filter(d => d.status === 'submitted');
+    const eligible = submitted.filter(d => draftFlagReasons(d).length === 0);
+    setConfirmAllRunning(true);
+    setConfirmAllResult(null);
+    let ok = 0;
+    const failed: string[] = [];
+    for (const d of eligible) {
+      try {
+        await scoringApi.confirmDraft(d.roundId, d.groupNumber);
+        ok++;
+      } catch (e: any) {
+        failed.push(`Pairing ${d.groupNumber}: ${e.message ?? 'failed'}`);
+      }
+    }
+    await reloadDrafts();
+    setConfirmAllResult({ ok, skipped: submitted.length - eligible.length, failed });
+    setConfirmAllRunning(false);
+  }
+
+  function handleMarkComplete() {
+    askConfirm('page', 'Mark this event as complete? Final results will be published.', 'Mark complete', doMarkComplete);
+  }
+
+  async function doMarkComplete() {
     setMarkingComplete(true);
     try {
       const updated = await tournamentsApi.update(id!, { status: 'completed' });
@@ -435,51 +485,22 @@ export default function AdminTournamentSetup() {
   }
 
   function handleExpandRound(r: Round) {
-    if (expandedRoundId === r.id) {
-      setExpandedRoundId(null);
-      setEditGroups(null);
+    const switchTo = () => {
+      setTeeDirty(false);
+      setExpandedRoundId(expandedRoundId === r.id ? null : r.id);
+    };
+    if (teeDirty) {
+      askConfirm(expandedRoundId ?? r.id, 'You have unsaved tee sheet changes. Discard them?', 'Discard changes', switchTo);
       return;
     }
-    setExpandedRoundId(r.id);
-    setEditGroups({
-      startFormat: r.startFormat ?? 'sequential',
-      groups: r.teeTimeGroups ? r.teeTimeGroups.map(g => ({ ...g })) : [],
-    });
+    switchTo();
   }
 
-  async function handleSaveGroups(roundId: string) {
-    if (!editGroups) return;
-
-    const emptyGroups = editGroups.groups.filter(g => g.playerIds.length === 0);
-    if (emptyGroups.length > 0) {
-      toast.error(`Group${emptyGroups.length > 1 ? 's' : ''} ${emptyGroups.map(g => g.groupNumber).join(', ')} ${emptyGroups.length > 1 ? 'have' : 'has'} no players`);
-      return;
-    }
-    const allAssigned = editGroups.groups.flatMap(g => g.playerIds);
-    const duplicates = allAssigned.filter((id, i) => allAssigned.indexOf(id) !== i);
-    if (duplicates.length > 0) {
-      const names = duplicates.map(pid => players.find(p => p.id === pid)?.name ?? pid).join(', ');
-      toast.error(`Players assigned to multiple groups: ${names}`);
-      return;
-    }
-
-    setSavingGroups(true);
-    try {
-      const updated = await roundsApi.update(roundId, {
-        startFormat: editGroups.startFormat,
-        teeTimeGroups: editGroups.groups,
-      } as any);
-      setRounds(rs => rs.map(r => r.id === roundId ? updated : r));
-      toast.success('Tee sheet saved');
-    } catch (e: any) {
-      toast.error(e.message);
-    } finally {
-      setSavingGroups(false);
-    }
+  function handleArchive() {
+    askConfirm('page', 'Archive this tournament? It will no longer appear in active lists.', 'Archive', doArchive);
   }
 
-  async function handleArchive() {
-    if (!confirm('Archive this tournament?')) return;
+  async function doArchive() {
     try {
       await tournamentsApi.update(id!, { status: 'archived' });
       toast.success('Archived');
@@ -849,10 +870,6 @@ export default function AdminTournamentSetup() {
         <div className="card divide-y divide-ep-silver/20">
           {rounds.map(r => {
             const isExpanded = expandedRoundId === r.id;
-            const assignedIds = new Set((editGroups?.groups ?? []).flatMap(g => g.playerIds));
-            const unassigned = isExpanded
-              ? (tournament?.playerIds ?? selectedPlayerIds).filter(pid => !assignedIds.has(pid))
-              : [];
             return (
               <div key={r.id}>
                 <div className="flex items-center justify-between px-4 py-3.5 hover:bg-ep-sand/50 transition-colors group">
@@ -921,15 +938,14 @@ export default function AdminTournamentSetup() {
                       <Pencil size={15} />
                     </button>
                     <button
-                      onClick={async () => {
-                        if (!confirm(`Delete round at ${r.courseName}? This cannot be undone.`)) return;
+                      onClick={() => askConfirm(r.id, `Delete round at ${r.courseName}? This cannot be undone.`, 'Delete round', async () => {
                         try {
                           await roundsApi.delete(r.id);
                           setRounds(rs => rs.filter(x => x.id !== r.id));
-                          if (expandedRoundId === r.id) { setExpandedRoundId(null); setEditGroups(null); }
+                          if (expandedRoundId === r.id) { setExpandedRoundId(null); setTeeDirty(false); }
                           toast.success('Round deleted');
                         } catch (e: any) { toast.error(e.message); }
-                      }}
+                      })}
                       className="p-1.5 text-ep-muted/80 hover:text-red-400 transition-colors rounded"
                       title="Delete round"
                     >
@@ -939,8 +955,14 @@ export default function AdminTournamentSetup() {
                   </div>
                 </div>
 
+                {pending?.scope === r.id && (
+                  <div className="px-4 pb-3">
+                    <ConfirmBanner pending={pending} busy={pendingBusy} onConfirm={runPending} onCancel={() => setPending(null)} />
+                  </div>
+                )}
+
                 {/* Tee time groups accordion */}
-                {isExpanded && editGroups && (
+                {isExpanded && (
                   <div className="border-t border-ep-silver/20 bg-ep-sand/20 px-4 py-4 space-y-4">
                     {r.format === 'best_ball' && tournament && (
                       <div className="pb-4 border-b border-ep-silver/20">
@@ -954,150 +976,14 @@ export default function AdminTournamentSetup() {
                         />
                       </div>
                     )}
-                    <div>
-                      <p className="label mb-1.5">Start Format</p>
-                      <div className="flex rounded-lg border border-ep-silver/30 overflow-hidden w-fit text-sm">
-                        {(['sequential', 'shotgun'] as const).map(fmt => (
-                          <button
-                            key={fmt}
-                            type="button"
-                            onClick={() => setEditGroups(g => g ? { ...g, startFormat: fmt } : g)}
-                            className={`px-4 py-1.5 font-medium capitalize transition-colors ${
-                              editGroups.startFormat === fmt
-                                ? 'bg-ep-green text-ep-cream'
-                                : 'bg-ep-cream text-ep-muted hover:bg-ep-sand'
-                            }`}
-                          >
-                            {fmt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {editGroups.groups.map((group, gIdx) => (
-                        <div key={gIdx} className="bg-ep-cream rounded-lg border border-ep-silver/30 p-3 space-y-2">
-                          <div className="flex items-center justify-between gap-2 flex-wrap">
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-semibold text-ep-green">Pairing {group.groupNumber}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="time"
-                                className="input py-1 text-sm w-32"
-                                value={convertTo24h(group.teeTime)}
-                                onChange={e => {
-                                  const display = convertTo12h(e.target.value);
-                                  setEditGroups(g => {
-                                    if (!g) return g;
-                                    const updated = [...g.groups];
-                                    updated[gIdx] = { ...updated[gIdx], teeTime: display };
-                                    return { ...g, groups: updated };
-                                  });
-                                }}
-                              />
-                              {editGroups.startFormat === 'shotgun' && (
-                                <input
-                                  type="number" min="1" max="18"
-                                  placeholder="Hole #"
-                                  className="input py-1 text-sm w-24"
-                                  value={group.startingHole ?? ''}
-                                  onChange={e => {
-                                    const val = e.target.value ? Number(e.target.value) : undefined;
-                                    setEditGroups(g => {
-                                      if (!g) return g;
-                                      const updated = [...g.groups];
-                                      updated[gIdx] = { ...updated[gIdx], startingHole: val };
-                                      return { ...g, groups: updated };
-                                    });
-                                  }}
-                                />
-                              )}
-                              <button
-                                type="button"
-                                onClick={() => setEditGroups(g => {
-                                  if (!g) return g;
-                                  return { ...g, groups: g.groups.filter((_, i) => i !== gIdx).map((grp, i) => ({ ...grp, groupNumber: i + 1 })) };
-                                })}
-                                className="p-1 text-ep-muted/80 hover:text-red-400"
-                              >
-                                <X size={14} />
-                              </button>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap gap-1.5 min-h-[28px]">
-                            {group.playerIds.map(pid => {
-                              const p = players.find(pl => pl.id === pid);
-                              if (!p) return null;
-                              return (
-                                <button
-                                  key={pid}
-                                  type="button"
-                                  title="Remove from group"
-                                  onClick={() => setEditGroups(g => {
-                                    if (!g) return g;
-                                    const updated = [...g.groups];
-                                    updated[gIdx] = { ...updated[gIdx], playerIds: updated[gIdx].playerIds.filter(x => x !== pid) };
-                                    return { ...g, groups: updated };
-                                  })}
-                                  className="flex items-center gap-1 bg-ep-green/10 text-ep-green text-xs px-2 py-0.5 rounded-full hover:bg-red-100 hover:text-red-700 transition-colors"
-                                >
-                                  {p.name} <X size={10} />
-                                </button>
-                              );
-                            })}
-                            {group.playerIds.length === 0 && (
-                              <span className="text-xs text-ep-muted italic">No players yet</span>
-                            )}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setEditGroups(g => g ? { ...g, groups: [...g.groups, { groupNumber: g.groups.length + 1, teeTime: '', playerIds: [] }] } : g)}
-                      className="btn-secondary text-xs"
-                    >
-                      <Plus size={13} /> Add Pairing
-                    </button>
-
-                    {unassigned.length > 0 && (
-                      <div>
-                        <p className="label mb-1.5">Unassigned Players — click to add to a pairing</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {unassigned.map(pid => {
-                            const p = players.find(pl => pl.id === pid);
-                            if (!p) return null;
-                            return (
-                              <UnassignedChip
-                                key={pid}
-                                name={p.name}
-                                groups={editGroups.groups}
-                                onAssign={gIdx => setEditGroups(g => {
-                                  if (!g) return g;
-                                  const updated = [...g.groups];
-                                  updated[gIdx] = { ...updated[gIdx], playerIds: [...updated[gIdx].playerIds, pid] };
-                                  return { ...g, groups: updated };
-                                })}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex justify-end pt-1 border-t border-ep-silver/20">
-                      <button
-                        type="button"
-                        onClick={() => handleSaveGroups(r.id)}
-                        disabled={savingGroups}
-                        className="btn-primary"
-                      >
-                        {savingGroups ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                        Save Tee Sheet
-                      </button>
-                    </div>
+                    <TeeSheetEditor
+                      key={r.id}
+                      round={r}
+                      players={players}
+                      poolIds={(tournament?.playerIds ?? selectedPlayerIds).filter(pid => !(tournament?.withdrawnPlayerIds ?? []).includes(pid))}
+                      onSaved={updated => setRounds(rs => rs.map(x => x.id === updated.id ? updated : x))}
+                      onDirtyChange={setTeeDirty}
+                    />
                   </div>
                 )}
               </div>
@@ -1124,6 +1010,12 @@ export default function AdminTournamentSetup() {
           </div>
         )}
       </div>
+
+      {pending?.scope === 'page' && (
+        <div ref={pendingRef}>
+          <ConfirmBanner pending={pending} busy={pendingBusy} onConfirm={runPending} onCancel={() => setPending(null)} />
+        </div>
+      )}
 
       {/* ── Create flow ── */}
       {creating && (
@@ -1179,10 +1071,31 @@ export default function AdminTournamentSetup() {
             </div>
           )}
 
+          {/* Share links — once the tournament is public */}
+          {(tournament.status === 'upcoming' || tournament.status === 'active') && <ShareCard tournamentId={tournament.id} />}
+
           {/* Score confirmation panel — shown when any groups have submitted */}
           {drafts.some(d => d.status === 'submitted' || d.status === 'confirmed') && (
             <div ref={confirmPanelRef} className="card p-5">
-              <h2 className="font-semibold text-ep-green mb-3 text-sm uppercase tracking-wide">Scorecard Submissions</h2>
+              <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+                <h2 className="font-semibold text-ep-green text-sm uppercase tracking-wide">Scorecard Submissions</h2>
+                {drafts.some(d => d.status === 'submitted') && (
+                  <button type="button" onClick={handleConfirmAll} disabled={confirmAllRunning || !!confirmingGroup} className="btn-primary text-xs">
+                    {confirmAllRunning ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
+                    {confirmAllRunning ? 'Confirming…' : 'Confirm all submitted'}
+                  </button>
+                )}
+              </div>
+              {confirmAllResult && (
+                <div role="status" className="mb-3 rounded-lg border border-ep-silver/30 bg-ep-sand/50 p-3 text-sm text-ep-green space-y-1">
+                  <p>
+                    Confirmed {confirmAllResult.ok} pairing{confirmAllResult.ok !== 1 ? 's' : ''}
+                    {confirmAllResult.skipped > 0 && `; ${confirmAllResult.skipped} flagged pairing${confirmAllResult.skipped !== 1 ? 's were' : ' was'} skipped — open and confirm individually`}
+                    {confirmAllResult.failed.length > 0 && `; ${confirmAllResult.failed.length} failed`}.
+                  </p>
+                  {confirmAllResult.failed.map((m, i) => <p key={i} className="text-red-700 text-xs">{m}</p>)}
+                </div>
+              )}
               <div className="space-y-2">
                 {drafts.map(draft => {
                   const round = rounds.find(r => r.id === draft.roundId);
@@ -1196,6 +1109,7 @@ export default function AdminTournamentSetup() {
                   const isSubmitted = draft.status === 'submitted';
                   const isConfirmed = draft.status === 'confirmed';
                   const confirming = confirmingGroup === draftKey;
+                  const flagReasons = isSubmitted ? draftFlagReasons(draft) : [];
 
                   return (
                     <div key={draftKey} className={`border rounded-lg ${isSubmitted ? 'border-ep-green/20 bg-ep-green/5' : 'border-ep-silver/30'}`}>
@@ -1217,6 +1131,11 @@ export default function AdminTournamentSetup() {
                           ) : (
                             <span className="text-xs bg-ep-sand text-ep-muted px-2 py-0.5 rounded-full">In progress</span>
                           )}
+                          {flagReasons.length > 0 && (
+                            <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-medium">
+                              ⚠ Needs review ({flagReasons.length})
+                            </span>
+                          )}
                         </div>
                         {isExpanded
                           ? <ChevronUp size={15} className="text-ep-muted shrink-0" />
@@ -1225,6 +1144,11 @@ export default function AdminTournamentSetup() {
 
                       {isExpanded && (
                         <div className="px-4 pb-4 border-t border-ep-silver/20">
+                          {flagReasons.length > 0 && (
+                            <ul className="mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 list-disc list-inside">
+                              {flagReasons.map((r, i) => <li key={i}>{r}</li>)}
+                            </ul>
+                          )}
                           <div className="overflow-x-auto mt-3">
                             <table className="w-full text-xs">
                               <thead>
@@ -1363,46 +1287,6 @@ export default function AdminTournamentSetup() {
           </AccordionSection>
           </div>
         </>
-      )}
-    </div>
-  );
-}
-
-function UnassignedChip({
-  name,
-  groups,
-  onAssign,
-}: {
-  name: string;
-  groups: { groupNumber: number; teeTime: string }[];
-  onAssign: (groupIdx: number) => void;
-}) {
-  const [open, setOpen] = useState(false);
-  if (groups.length === 0) {
-    return <span className="text-xs text-ep-muted bg-ep-sand px-2 py-0.5 rounded-full">{name}</span>;
-  }
-  return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-1 bg-ep-sand text-ep-green text-xs px-2 py-0.5 rounded-full hover:bg-ep-green/10 hover:text-ep-green transition-colors"
-      >
-        {name} <Plus size={10} />
-      </button>
-      {open && (
-        <div className="absolute top-full left-0 mt-1 z-20 bg-ep-cream border border-ep-silver/30 rounded-lg shadow-md min-w-[130px]">
-          {groups.map((g, idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => { onAssign(idx); setOpen(false); }}
-              className="block w-full text-left px-3 py-2 text-xs hover:bg-ep-sand text-ep-green first:rounded-t-lg last:rounded-b-lg"
-            >
-              Group {g.groupNumber}{g.teeTime ? ` · ${g.teeTime}` : ''}
-            </button>
-          ))}
-        </div>
       )}
     </div>
   );

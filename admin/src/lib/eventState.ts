@@ -141,3 +141,17 @@ export function computeEventState(
     urgent: false,
   };
 }
+
+/** Where the primary button for a given event state should go (admin route). */
+export function eventStateLink(
+  info: EventStateInfo,
+  tournamentId: string,
+  rounds: { id: string }[],
+  drafts: DraftScorecard[]
+): string {
+  if (info.ctaTarget === 'confirm') {
+    const submitted = drafts.find(d => d.status === 'submitted');
+    if (submitted) return `/rounds/${submitted.roundId}/scoring`;
+  }
+  return `/tournaments/${tournamentId}`;
+}

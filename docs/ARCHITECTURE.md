@@ -90,6 +90,10 @@ There are no PINs: anyone can score any group, and admin confirmation is the saf
 
 Backend flow: `GET /score/rounds` lists active rounds and groups → `GET /score/group?roundId=&group=` returns round+group+players+draft → `PUT /score/draft` (`{ roundId, groupNumber, holeNumber, scores }`) saves one hole at a time → `POST /score/submit` (`{ roundId, groupNumber }`) validates all holes are present for every group player and marks draft `submitted` → admin confirms via `POST /rounds/:id/drafts/:group/confirm` which calls `submitScore` for each player and marks draft `confirmed`.
 
+`POST /score/submit` accepts `allowIncomplete: true` (sent only after the scorekeeper ticks the acknowledgement on the review screen); the admin sees the missing holes flagged and fixes them before confirming. `GET /score/rounds` groups carry `playerNames` for display.
+
+`GET /rounds/:id/provisional` (public, read-only) returns `ProvisionalScore[]` built from `draft`/`submitted` drafts (names, hole scores scored like confirmed ones, totals; no draft ids, PINs or handicap indexes). The public leaderboard merges these under confirmed scores (confirmed always wins) and marks such rows "unconfirmed".
+
 `confirmDraft` is idempotent: a `confirmed` draft returns immediately without re-running score or handicap calculations.
 
 `ScoreEntry.tsx` persists hole scores to localStorage (`golf_draft_${roundId}_${groupNumber}`) as an offline fallback; server draft and local draft are merged on load (local takes precedence). Both `ScoreHub` and `ScoreEntry` are rendered outside the `Layout` wrapper — they are full-screen mobile pages with their own sticky header.
@@ -134,10 +138,13 @@ The client exports `setUnauthorizedHandler(fn)` for configuring 401 behavior per
 `GET /players/:id/profile` (public) returns `{ player, roundScores[] }`. It batch-fetches all scores via `player-index` GSI, then batch-fetches the associated rounds and tournaments via `Promise.all` to enrich each score with `courseName`, `tournamentName`, `date`, and `par`. The frontend renders a handicap trend SVG chart (inline, no chart library), a round history table, and a section showing upcoming/active tournaments the player is enrolled in (fetched client-side from `tournamentsApi.list()`).
 
 ### Public tournament view
-`frontend/src/pages/TournamentView.tsx` live leaderboard shows:
-- Rank movement indicators (▲/▼/—) by comparing cumulative totals with vs without the most recent scored round
-- Strokes-back column ("Leader" / "+N") hidden on small screens
-- "After X of Y rounds" subtitle based on how many rounds have scores
+`frontend/src/pages/TournamentView.tsx` ranks through `computeRoundResult` / `computeCupStandings`. The leaderboard (`components/LiveLeaderboard.tsx`, model in `components/leaderboardModel.ts`):
+- Columns Pos, Player, To Par (Points for all-stableford events), Thru ("F" when finished), Net/Gross, Projected $. Ranks by cumulative strokes to par, never raw totals; ties show "T-n" and split projected payouts.
+- Merges provisional (draft/submitted) scores under confirmed ones; unconfirmed rows are italic with a text label.
+- Polls every 30s, pauses when the tab is hidden, shows "Updated Ns ago" and a Refresh button.
+- "Find me": viewer's player id in localStorage `golf_me` (shared with ScoreHub/ScoreEntry), followed players in `golf_follow`.
+- Prize Breakdown collapses once any score exists.
+- Cumulative ranking for multi-round non-cup events is aggregated from per-round engine results in `leaderboardModel.ts` (the engine has no cumulative function).
 
 Round cards (expanded view):
 - CTP/LD hole number and winner name surface in the **collapsed** card header, not just when expanded
@@ -153,6 +160,16 @@ The score summary bar below the scorecard shows **Out · In · Gross · to-par**
 The player picker reorganizes into tee time groups when `round.teeTimeGroups` is populated — shows group header (time + hole for shotgun) with players listed under each. Attempting to complete a round with missing scores shows a `window.confirm` listing how many players are unscored.
 
 The "Scorecard Submissions" panel (shown when drafts exist) displays submitted group scorecards with Out/In/Tot columns. When admin manually edits a player's score, the panel updates immediately via local state patch rather than waiting for a server refetch.
+
+### Public score entry UX
+`ScoreEntry.tsx` uses `components/ScoreStepper.tsx` (− / + plus Par−1…Par+2 quick buttons; first tap sets par), stroke dots from `components/ScoreStrokes.ts` (a local copy of the strokes-received logic in `backend/src/lib/handicap.ts`; keep in sync), a header save-status chip (Saved / Saving / Offline / Retry; failed holes retried on hole change, `online`, tap), tap-to-jump missing holes on review, and a post-submit screen that polls until Confirmed. `golf_me` (player id) and `golf_last_group` (`{roundId, groupNumber}`) pin "Your group" in ScoreHub.
+
+### Admin command center and tee sheet
+- Dashboard (`admin/src/pages/Dashboard.tsx`) leads with "Needs you now": per-tournament `computeEventState` rows (`AttentionRow`) with `eventStateLink`, and `RoundProgressStrip` for active rounds.
+- `admin/src/lib/draftFlags.ts` `flagDraft` flags submitted cards (hole ≥ 10, missing hole, gross >15 from expected; expected = par + rounded index). "Confirm all submitted" (RoundScoring and TournamentSetup panels) skips flagged cards.
+- `TeeSheetEditor.tsx`: auto-fill (size, first tee time, interval; as listed / random / handicap-balanced snake; shotgun hole assignment), tap-to-swap, dirty indicator with `beforeunload` guard.
+- `ShareCard.tsx` (upcoming/active events): copy leaderboard and scoring links plus a QR (`lib/qr.ts`, self-contained, byte mode, ECC M, versions 1–10). Public origin from `lib/publicUrl.ts` (`VITE_PUBLIC_URL` override).
+- Incomplete-round and destructive confirmations are inline banners, not `window.confirm`.
 
 ### Adding players: PlayerPicker
 `admin/src/components/PlayerPicker.tsx` is the only way to add players, used both on the create-tournament screen and in the existing tournament's Players accordion. It shows the selected players (with GHIN badge, per-player and bulk "Update from GHIN", optional `renderActions` for the WD toggle), roster chips for one-tap re-adds, a GHIN search (name or GHIN #, optional state), and a manual-entry fallback that auto-opens when GHIN has no match or errors. It never uses its own `<form>` because it can sit inside the create-tournament form; Enter is handled via `data-role` on inputs. On an existing tournament, adds/removes persist `playerIds` immediately; on create they're held until "Create Tournament". Adding an existing GHIN-linked roster player triggers a background handicap refresh.

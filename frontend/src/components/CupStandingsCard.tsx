@@ -13,6 +13,8 @@ export default function CupStandingsCard({
   subtitle,
   title = 'Cup Standings',
   live = false,
+  meId,
+  unconfirmedIds,
 }: {
   standings: CupStandingsEntry[];
   rounds: Round[];
@@ -23,6 +25,10 @@ export default function CupStandingsCard({
   subtitle?: string;
   title?: string;
   live?: boolean;
+  /** Highlights the viewer's row. */
+  meId?: string | null;
+  /** Players whose points include unconfirmed (draft/submitted) scores. */
+  unconfirmedIds?: Set<string>;
 }) {
   const ordered = [...rounds].sort((a, b) => a.date.localeCompare(b.date));
   const leader = standings[0]?.total ?? 0;
@@ -76,23 +82,33 @@ export default function CupStandingsCard({
               const player = players.find(p => p.id === e.playerId);
               const back = Math.round((leader - e.total) * 100) / 100;
               return (
-                <tr key={e.playerId} className={e.rank === 1 ? 'bg-ep-orange/10' : ''}>
+                <tr
+                  key={e.playerId}
+                  className={e.playerId === meId ? 'bg-ep-orange/15 outline outline-2 -outline-offset-2 outline-ep-orange/50' : e.rank === 1 ? 'bg-ep-orange/10' : ''}
+                  aria-current={e.playerId === meId ? 'true' : undefined}
+                >
                   <td className="px-4 py-2.5 font-bold text-ep-muted">
                     <span className="flex items-center gap-1">
                       {e.rank === 1 && !e.tied ? '🏆' : `${e.tied ? 'T' : ''}${e.rank}`}
-                      {movement !== null && (
-                        movement > 0
-                          ? <span className="text-xs text-ep-green font-normal">▲</span>
-                          : movement < 0
-                          ? <span className="text-xs text-red-500 font-normal">▼</span>
-                          : <span className="text-xs text-ep-muted/80 font-normal">—</span>
+                      {movement !== null && movement !== 0 && (
+                        <span
+                          className={`text-xs font-normal ${movement > 0 ? 'text-ep-green' : 'text-ep-muted'}`}
+                          role="img"
+                          aria-label={movement > 0 ? `up ${movement}` : `down ${-movement}`}
+                        >
+                          {movement > 0 ? `▲${movement}` : `▼${-movement}`}
+                        </span>
                       )}
                     </span>
                   </td>
                   <td className="px-3 py-2.5 font-medium text-ep-green">
-                    {player
-                      ? <Link to={`/players/${player.id}`} className="hover:text-ep-orange hover:underline">{e.playerName}</Link>
-                      : e.playerName}
+                    <span className={unconfirmedIds?.has(e.playerId) ? 'italic' : ''}>
+                      {player
+                        ? <Link to={`/players/${player.id}`} className="hover:text-ep-orange hover:underline">{e.playerName}</Link>
+                        : e.playerName}
+                    </span>
+                    {e.playerId === meId && <span className="ml-1.5 text-xs font-semibold text-ep-orange">(You)</span>}
+                    {unconfirmedIds?.has(e.playerId) && <span className="ml-1.5 text-xs font-normal italic text-ep-muted">unconfirmed</span>}
                   </td>
                   {ordered.map(r => (
                     <td key={r.id} className="px-2 py-2.5 text-center text-ep-green/80">
